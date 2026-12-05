@@ -1,7 +1,7 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=14';
-import { snd, unlock, soundOn, setSound } from './sound.js?v=14';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=14';
+import { setView, shuffle, pick, wait } from './stage.js?v=15';
+import { snd, unlock, soundOn, setSound } from './sound.js?v=15';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=15';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -11,9 +11,9 @@ const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff
 const tColor = (t) => TEAM_COLORS[(t - 1) % TEAM_COLORS.length];
 
 /* ---------------- 저장되는 상태 ---------------- */
-// team: 번호→조, bag: 이번 바퀴에 아직 안 나온 조, hist: 배정 순서(취소용), last: 마지막 손등 번호
+// team: 번호→조, expect: 예상 인원(조장 포함), hist: 배정 순서(취소용), last: 마지막 손등 번호
 function fresh() {
-  return { teams: 7, last: 7, team: {}, bag: [], hist: [], absent: {}, order: [], prizes: PRIZES.map((name) => ({ name, w: [null, null] })), way: 'wheel', sel: 0, per: 2 };
+  return { teams: 7, last: 7, team: {}, expect: 50, hist: [], absent: {}, order: [], prizes: PRIZES.map((name) => ({ name, w: [null, null] })), way: 'wheel', sel: 0, per: 2 };
 }
 export const S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}'));
 export const save = () => localStorage.setItem(KEY, JSON.stringify(S));
@@ -24,7 +24,26 @@ export const label = (n) => `${n}번`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const labelHTML = (n) => `<b>${n}</b>번`;
 const fullBag = () => Array.from({ length: S.teams }, (_, i) => i + 1);
-if (!S.bag.length) S.bag = fullBag();
+delete S.bag;
+
+/* 조 고르기: 매번 모든 조가 후보(랜덤), 인원이 적은 조일수록 잘 나옴.
+   - 어느 조도 가장 적은 조보다 2명 넘게 앞서지 않음
+   - 예상 인원의 마지막 1.5바퀴부터는 1명 차이까지만 → 끝나면 고르게 */
+const counts = () => { const c = {}; fullBag().forEach((t) => (c[t] = 0)); for (const n in S.team) if (c[S.team[n]] != null) c[S.team[n]]++; return c; };
+function eligible() {
+  const c = counts(), min = Math.min(...Object.values(c));
+  const done = Object.keys(S.team).length, left = Math.max(0, (S.expect || 50) - S.teams - done);
+  const gap = left <= S.teams * 1.5 ? 1 : 2;
+  return fullBag().filter((t) => c[t] < min + gap);
+}
+function drawTeam() {
+  const c = counts(), ok = eligible();
+  const cap = Math.max(Math.ceil(Math.max((S.expect || 50) - S.teams, Object.keys(S.team).length + 1) / S.teams), Math.max(...Object.values(c)) + 1);
+  const w = ok.map((t) => Math.max(1, cap - c[t]));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ok.length; i++) { r -= w[i]; if (r < 0) return ok[i]; }
+  return ok[ok.length - 1];
+}
 
 /* ---------------- 화면 이동 ---------------- */
 let screen = 'home', game = null, busy = false;
@@ -62,14 +81,14 @@ function homeInfo() {
 }
 
 /* ---------------- 조 배정: 입장하는 대로 ----------------
-   추첨기 안에 조 공(1~7조). 한 명 들어올 때마다 하나 꺼냄 → 꺼낸 공은 받침으로.
-   7개가 다 나오면 다시 채움 → 조별 인원이 항상 고름. */
+   추첨기 안에 조 공(1~7조). 한 명 들어올 때마다 하나 꺼냄 (모든 조 랜덤).
+   너무 앞선 조의 공은 잠시 받침에서 쉼 → 마지막엔 조별 인원이 고름. */
 const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=14');
-  game = await lottoView({ mode: 'entry', teams: S.teams, bag: S.bag });
+  const { lottoView } = await import('./lotto.js?v=15');
+  game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
   buildBoard(); teamsInfo();
@@ -89,6 +108,7 @@ function teamsInfo() {
   $('#tUndo').disabled = !S.hist.length || running;
   $('#tCount').textContent = `${present().length}명 (조장 포함)`;
   $('#tTeams').value = S.teams;
+  $('#tExp').value = S.expect || 50;
 }
 function enter() {
   if (screen !== 'teams' || !game) return;
@@ -102,17 +122,15 @@ async function runQueue() {
   while (queue.length && game === g0) {
     queue.shift();
     const n = S.last + 1;
-    const t = pick(S.bag);
+    const t = drawTeam();
     // 저장 먼저 (화면이 꺼져도 기록은 남게)
-    S.team[n] = t; S.last = n; S.bag = S.bag.filter((x) => x !== t); S.hist.push(n);
-    const refill = !S.bag.length; if (refill) S.bag = fullBag();
+    S.team[n] = t; S.last = n; S.hist.push(n);
     save();
     const quick = queue.length > 0;
     await game.show(t, quick, () => { call('', `${n}번 → ${t}조`, '', { small: true, ms: quick ? 900 : 1700 }); snd.chime(); });
     addChip(n, t);
     teamsInfo();
-    if (refill) { await game.sync([], quick); await game.sync(S.bag, quick); }
-    else await game.sync(S.bag, quick);
+    await game.sync(eligible(), quick);
   }
   running = false; busy = false;
   if (game === g0) teamsInfo();
@@ -142,27 +160,29 @@ $('#tUndo').onclick = async () => {
   if (!confirm(`${n}번 (${S.team[n]}조) 배정을 취소할까요?`)) return;
   const t = S.team[n];
   S.hist.pop(); delete S.team[n]; S.last = n - 1;
-  // 공 되돌리기: 방금 다시 채웠다면 이전 바퀴 상태(그 공만 남은 상태)로
-  S.bag = S.bag.length === S.teams ? [t] : [...S.bag, t];
   save();
-  busy = true; await game.sync(S.bag); busy = false;
+  busy = true; await game.sync(eligible()); busy = false;
   buildBoard(); teamsInfo();
 };
 $('#tTeams').onchange = async () => {
   const v = Math.max(2, Math.min(12, +$('#tTeams').value || 7));
   if (v === S.teams) return;
   if (S.hist.length && !confirm('조 수를 바꾸면 조 배정과 발표 순서를 지웁니다. 바꿀까요?')) { $('#tTeams').value = S.teams; return; }
-  S.teams = v; S.team = {}; S.hist = []; S.last = v; S.order = []; S.bag = fullBag(); save(); await go('teams');
+  S.teams = v; S.team = {}; S.hist = []; S.last = v; S.order = []; save(); await go('teams');
+};
+$('#tExp').onchange = async () => {
+  S.expect = Math.max(S.teams + 1, Math.min(300, +$('#tExp').value || 50)); save(); teamsInfo();
+  if (game && !running) { busy = true; await game.sync(eligible()); busy = false; }
 };
 $('#tReset').onclick = async () => {
   if (running || !confirm('조 배정을 모두 지우고 처음부터 다시 할까요?')) return;
-  S.team = {}; S.hist = []; S.last = S.teams; S.absent = {}; S.bag = fullBag(); save(); await go('teams');
+  S.team = {}; S.hist = []; S.last = S.teams; S.absent = {}; save(); await go('teams');
 };
 
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=14');
+  const { raceView } = await import('./race.js?v=15');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -211,7 +231,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=14', 'wheelView'], fish: ['./fish.js?v=14', 'fishView'], claw: ['./claw.js?v=14', 'clawView'], lotto: ['./lotto.js?v=14', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=15', 'wheelView'], fish: ['./fish.js?v=15', 'fishView'], claw: ['./claw.js?v=15', 'clawView'], lotto: ['./lotto.js?v=15', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

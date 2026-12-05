@@ -5,15 +5,23 @@ export function setSound(on) { soundOn = on; localStorage.setItem('tgt-sound', o
 
 function ac() {
   if (!ctx) {
-    ctx = new AudioContext();
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = soundOn ? 0.55 : 0;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp); comp.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  // 사파리는 'interrupted' 상태도 있음 → running이 아니면 깨움
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
-export function unlock() { ac(); }
+// 사파리: 클릭·키 입력 순간에 소리를 깨워야 함 → 아무 입력에나 깨우고, 처음 한 번은 무음 재생
+let primed = false;
+export function unlock() {
+  const c = ac();
+  if (!primed) { primed = true; const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
 
 function tone(f, t0, dur, { type = 'sine', vol = 0.3, f2 = null, a = 0.005, out = master } = {}) {
   const c = ac(), o = c.createOscillator(), g = c.createGain();
