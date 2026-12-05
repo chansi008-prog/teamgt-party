@@ -283,35 +283,74 @@ export function raceMusic(bpm = 180, style = 'chase') {
   };
 }
 
-/* ---------- 스피치 배경 음악: 바흐 평균율 1권 전주곡 C장조 (BWV 846, 저작권 없음), 피아노 소리, 잔잔하게 반복 ---------- */
-export function speechMusic() {
+/* ---------- 스피치 배경 음악 (모두 저작권 끝난 클래식, 피아노 소리로 잔잔하게 반복) ----------
+   'bach'  바흐 평균율 전주곡 C장조 BWV 846
+   'canon' 파헬벨 캐논 D장조 (피아노 + 현악 은은하게)
+   'gymno' 사티 짐노페디 1번 */
+const NOTE = (n) => { const m = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0); return 12 * (+n.slice(-1) + 1) + m; };
+const notes = (s) => s.split(' ').map(NOTE);
+export function speechMusic(style = 'bach') {
   const c = ac(), bus = c.createGain(); bus.connect(master);
   const t0 = c.currentTime; bus.gain.setValueAtTime(0.0001, t0); bus.gain.exponentialRampToValueAtTime(0.75, t0 + 3);
   const dry = hall(c, bus, 0.38);
-  const N = (n) => { const m = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0); return 12 * (+n.slice(-1) + 1) + m; };
-  const BARS = ['C4 E4 G4 C5 E5', 'C4 D4 A4 D5 F5', 'B3 D4 G4 D5 F5', 'C4 E4 G4 C5 E5', 'C4 E4 A4 E5 A5', 'C4 D4 F#4 A4 D5', 'B3 D4 G4 D5 G5',
-    'B3 C4 E4 G4 C5', 'A3 C4 E4 G4 C5', 'D3 A3 D4 F#4 C5', 'G3 B3 D4 G4 B4', 'G3 Bb3 E4 G4 C#5', 'F3 A3 D4 A4 D5', 'F3 Ab3 D4 F4 B4',
-    'E3 G3 C4 G4 C5', 'E3 F3 A3 C4 F4', 'D3 F3 A3 C4 F4', 'G2 D3 G3 B3 F4', 'C3 E3 G3 C4 E4'].map((b) => b.split(' ').map(N));
   // 피아노 비슷한 소리: 배음 여러 개, 높은 배음일수록 빨리 사라짐
-  const piano = (m, t, vol) => {
+  const piano = (m, t, vol, len = 3.2) => {
     const f = mf(m), g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(5000, f * 6); lp.connect(g); g.connect(dry);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
-    [[1, 1, 3.2], [2, 0.35, 1.4], [3, 0.12, 0.8], [4, 0.06, 0.5]].forEach(([h, a, d]) => {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    [[1, 1, len], [2, 0.35, 1.4], [3, 0.12, 0.8], [4, 0.06, 0.5]].forEach(([h, a, d]) => {
       const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * h * (1 + (h - 1) * 0.0008); o.detune.value = (Math.random() - 0.5) * 3;
       og.gain.setValueAtTime(a, t); og.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(og); og.connect(lp); o.start(t); o.stop(t + d + 0.05);
     });
   };
-  const s16 = 60 / 64 / 4;      // 한 박 64, 16분음표
-  const PAT = [0, 1, 2, 3, 4, 2, 3, 4];
-  let step = 0, next = c.currentTime + 0.3, on = true;
+  // 현악 배경 (천천히 부풀었다 사라짐)
+  const padLP = c.createBiquadFilter(); padLP.type = 'lowpass'; padLP.frequency.value = 900; padLP.connect(dry);
+  const pad = (m, t, d, vol) => strV(mf(m), t, d, vol, d * 0.35, padLP);
+
+  let ev = [], loopLen = 0;   // [시간(초), 소리 함수]
+  if (style === 'canon') {
+    const b = 60 / 58;      // 한 박
+    const BASS = notes('D3 A2 B2 F#2 G2 D2 G2 A2');
+    const CH = ['D4 F#4 A4', 'C#4 E4 A4', 'D4 F#4 B4', 'C#4 F#4 A4', 'D4 G4 B4', 'D4 F#4 A4', 'D4 G4 B4', 'C#4 E4 A4'].map(notes);
+    const L1 = notes('F#5 E5 D5 C#5 B4 A4 B4 C#5'), L2 = notes('D5 C#5 B4 A4 G4 F#4 G4 E4');
+    for (let v = 0; v < 4; v++) for (let i = 0; i < 8; i++) {
+      const t = (v * 8 + i) * 2 * b;
+      ev.push([t, (T) => piano(BASS[i], T, 0.12, 4)]);
+      ev.push([t, (T) => pad(BASS[i] + 12, T, 2 * b, 0.012)]);
+      CH[i].forEach((m, k) => ev.push([t + (0.5 + k * 0.5) * b, (T) => piano(m, T, 0.045)]));
+      if (v === 1 || v === 3) ev.push([t, (T) => piano(L1[i], T, 0.085, 3)]);
+      if (v >= 2) ev.push([t, (T) => piano(L2[i], T, 0.07, 3)]);
+    }
+    loopLen = 32 * 2 * b + b;
+  } else if (style === 'gymno') {
+    const b = 60 / 70;      // 3/4박자, 느리게
+    const ACC = [[NOTE('G2'), notes('B3 D4 F#4')], [NOTE('D2'), notes('A3 C#4 F#4')]];
+    // 멜로디: [마디, 박, 음, 길이(박)]
+    const MEL = [[4, 1, 'F#5', 1], [4, 2, 'A5', 1], [5, 0, 'G5', 1], [5, 1, 'F#5', 1], [5, 2, 'C#5', 1], [6, 0, 'B4', 1], [6, 1, 'C#5', 1], [6, 2, 'D5', 1],
+      [7, 0, 'A4', 3], [8, 0, 'F#4', 12]];
+    const BARS = 12;
+    for (let r = 0; r < 2; r++) {
+      const off = r * BARS * 3 * b;
+      for (let bar = 0; bar < BARS; bar++) {
+        const [bs, ch] = ACC[bar % 2], t = off + bar * 3 * b;
+        ev.push([t, (T) => piano(bs, T, 0.11, 4)]);
+        ev.push([t + b, (T) => ch.forEach((m) => piano(m, T, 0.04, 2.6))]);
+      }
+      MEL.forEach(([bar, bt, n, l]) => ev.push([off + (bar * 3 + bt) * b, (T) => piano(NOTE(n), T, 0.085, Math.min(6, l * b + 1.5))]));
+    }
+    loopLen = 2 * BARS * 3 * b;
+  } else {
+    const s16 = 60 / 64 / 4, PAT = [0, 1, 2, 3, 4, 2, 3, 4];
+    const BARS = ['C4 E4 G4 C5 E5', 'C4 D4 A4 D5 F5', 'B3 D4 G4 D5 F5', 'C4 E4 G4 C5 E5', 'C4 E4 A4 E5 A5', 'C4 D4 F#4 A4 D5', 'B3 D4 G4 D5 G5',
+      'B3 C4 E4 G4 C5', 'A3 C4 E4 G4 C5', 'D3 A3 D4 F#4 C5', 'G3 B3 D4 G4 B4', 'G3 Bb3 E4 G4 C#5', 'F3 A3 D4 A4 D5', 'F3 Ab3 D4 F4 B4',
+      'E3 G3 C4 G4 C5', 'E3 F3 A3 C4 F4', 'D3 F3 A3 C4 F4', 'G2 D3 G3 B3 F4', 'C3 E3 G3 C4 E4'].map(notes);
+    BARS.forEach((bar, bi) => { for (let k = 0; k < 16; k++) { const m = bar[PAT[k % 8]], v = (k % 8 === 0 ? 0.11 : 0.07) * (1 + 0.15 * Math.sin((bi * 16 + k) / 40)); ev.push([(bi * 16 + k) * s16, (T) => piano(m, T, v)]); } });
+    loopLen = (BARS.length * 16 + 2) * s16;
+  }
+  ev.sort((x, y) => x[0] - y[0]);
+  let i = 0, base = c.currentTime + 0.3, on = true;
   const sched = () => {
     if (!on) return;
-    while (next < c.currentTime + 0.6) {
-      const bar = BARS[Math.floor(step / 16) % BARS.length], k = step % 16, idx = PAT[k % 8];
-      const v = (k % 8 === 0 ? 0.11 : 0.07) * (1 + 0.15 * Math.sin(step / 40));   // 살짝 숨쉬듯 세기 변화
-      piano(bar[idx], next, v);
-      step++; next += s16 * (step % (16 * BARS.length) === 0 ? 3 : 1);           // 한 바퀴 끝나면 잠깐 쉬고 다시
-    }
+    while (base + ev[i][0] < c.currentTime + 0.6) { ev[i][1](base + ev[i][0]); if (++i >= ev.length) { i = 0; base += loopLen; } }
   };
   sched(); const iv = setInterval(sched, 80);
   return { stop() { on = false; clearInterval(iv); const t = c.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); setTimeout(() => bus.disconnect(), 4500); } };

@@ -90,7 +90,7 @@ function enterSpeech() {
   $('#spList').innerHTML = order.map((t, i) => `<li data-i="${i}"><b>${i + 1}</b><span>${t}조</span></li>`).join('');
   $('#spList').querySelectorAll('li').forEach((li) => (li.onclick = () => spSet(+li.dataset.i)));
   spSet(S.spAt);
-  spMusic = speechMusic();
+  spMusic = speechMusic('canon');
 }
 function spSet(i) {
   const li = $('#spList').querySelectorAll('li');
