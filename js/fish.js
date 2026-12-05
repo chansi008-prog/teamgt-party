@@ -86,24 +86,28 @@ export async function fishView({ pool = [] }) {
     fishes.set(n, { n, g, tail, spr, h: rnd(0, Math.PI * 2), sp: rnd(0.5, 0.9), ph: rnd(0, 6), mode: 'swim', sc });
   }
 
-  // 낚싯대
-  const rod = new THREE.Group(); scene.add(rod);
-  const rodBase = new THREE.Vector3(5.5, 3.4, 8.2);
-  const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 7, 8), new THREE.MeshStandardMaterial({ color: '#c8a060', roughness: 0.5 }));
-  rodMesh.position.y = 3.5; rod.add(rodMesh);
-  for (let i = 1; i < 7; i++) { const k = new THREE.Mesh(new THREE.TorusGeometry(0.08 - i * 0.006, 0.02, 6, 12), gm); k.rotation.x = Math.PI / 2; k.position.y = i; rod.add(k); }
-  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 16), gm); reel.rotation.z = Math.PI / 2; reel.position.set(0.18, 0.9, 0); rod.add(reel);
-  rod.position.copy(rodBase);
-  const rodRest = new THREE.Euler(-0.55, 0, 0.55);
-  rod.rotation.copy(rodRest);
-  const tip = new THREE.Object3D(); tip.position.y = 7; rod.add(tip);
-  const bob = new THREE.Group(); scene.add(bob);
-  const bobTop = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8302a', roughness: 0.4 })); bob.add(bobTop);
-  const bobBot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })); bob.add(bobBot);
-  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 })); scene.add(line);
-  bob.visible = line.visible = false;
-  const hookLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })); scene.add(hookLine); hookLine.visible = false;
+  // 낚싯대 2개 (오른쪽·왼쪽)
+  const rodMat = new THREE.MeshStandardMaterial({ color: '#c8a060', roughness: 0.5 });
+  function makeRod(base, side) {
+    const rod = new THREE.Group(); scene.add(rod);
+    const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 7, 8), rodMat);
+    rodMesh.position.y = 3.5; rod.add(rodMesh);
+    for (let i = 1; i < 7; i++) { const k = new THREE.Mesh(new THREE.TorusGeometry(0.08 - i * 0.006, 0.02, 6, 12), gm); k.rotation.x = Math.PI / 2; k.position.y = i; rod.add(k); }
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 16), gm); reel.rotation.z = Math.PI / 2; reel.position.set(0.18 * side, 0.9, 0); rod.add(reel);
+    rod.position.copy(base);
+    const rest = new THREE.Euler(-0.55, 0, 0.55 * side);
+    rod.rotation.copy(rest);
+    const tip = new THREE.Object3D(); tip.position.y = 7; rod.add(tip);
+    const bob = new THREE.Group(); scene.add(bob);
+    bob.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8302a', roughness: 0.4 })));
+    bob.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 })));
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 })); scene.add(line);
+    bob.visible = line.visible = false;
+    const hookLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 })); scene.add(hookLine); hookLine.visible = false;
+    return { rod, rest, tip, bob, line, lineGeo, hookLine, caught: null };
+  }
+  const rods = [makeRod(new THREE.Vector3(5.5, 3.4, 8.2), 1), makeRod(new THREE.Vector3(-5.5, 3.4, 8.2), -1)];
 
   // 물결·물방울
   const ripples = [];
@@ -116,7 +120,8 @@ export async function fishView({ pool = [] }) {
   const dropGeo = new THREE.SphereGeometry(0.06, 6, 4), dropMat = new THREE.MeshBasicMaterial({ color: '#dff0ff' });
   function splash(p, k = 40) { for (let i = 0; i < k; i++) { const m = new THREE.Mesh(dropGeo, dropMat); m.position.set(p.x, 0.05, p.z); scene.add(m); drops.push({ m, v: new THREE.Vector3(rnd(-2, 2), rnd(3, 7), rnd(-2, 2)) }); } }
 
-  let caught = null, lure = null, shown = null;
+  let shown = [];
+  const lures = new Map(); // 물고기 → 찌 자리
   const tmp = new THREE.Vector3();
   const view = {
     scene, camera,
@@ -126,12 +131,13 @@ export async function fishView({ pool = [] }) {
       for (const f of fishes.values()) {
         if (f.mode === 'swim' || f.mode === 'go') {
           let want = f.h;
+          const lure = lures.get(f);
           if (f.mode === 'go' && lure) want = Math.atan2(lure.z - f.g.position.z, lure.x - f.g.position.x);
           else {
             want += Math.sin(time * 0.6 + f.ph) * 0.9 * dt * 3;
             const r = Math.hypot(f.g.position.x, f.g.position.z);
             if (r > PR - 1.1) want = Math.atan2(-f.g.position.z, -f.g.position.x) + Math.sin(f.ph) * 0.6;
-            if (lure) { const d = Math.hypot(lure.x - f.g.position.x, lure.z - f.g.position.z); if (d < 2.2) want = Math.atan2(f.g.position.z - lure.z, f.g.position.x - lure.x); }
+            for (const l of lures.values()) { const d = Math.hypot(l.x - f.g.position.x, l.z - f.g.position.z); if (d < 2.2) want = Math.atan2(f.g.position.z - l.z, f.g.position.x - l.x); }
           }
           let d = ((want - f.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI; f.h += d * Math.min(1, dt * (f.mode === 'go' ? 4 : 1.6));
           const spd = f.mode === 'go' ? 1.8 : f.sp;
@@ -155,59 +161,71 @@ export async function fishView({ pool = [] }) {
       for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; r.m.scale.setScalar(0.1 + r.t * r.s); r.m.material.opacity = Math.max(0, 0.8 - r.t * 0.6); if (r.t > 1.4) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); ripples.splice(i, 1); } }
       for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.v.y -= 14 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < -0.1) { scene.remove(d.m); drops.splice(i, 1); } }
       // 낚싯줄
-      if (line.visible) { tip.getWorldPosition(tmp); const pa = lineGeo.attributes.position; pa.setXYZ(0, tmp.x, tmp.y, tmp.z); pa.setXYZ(1, bob.position.x, bob.position.y + 0.12, bob.position.z); pa.needsUpdate = true; }
-      if (hookLine.visible && caught) { const pa = hookLine.geometry.attributes.position; tip.getWorldPosition(tmp); pa.setXYZ(0, tmp.x, tmp.y, tmp.z); pa.setXYZ(1, caught.g.position.x + 0.3 * caught.g.scale.x, caught.g.position.y + 0.15, caught.g.position.z); pa.needsUpdate = true; }
+      for (const R of rods) {
+        if (R.line.visible) { R.tip.getWorldPosition(tmp); const pa = R.lineGeo.attributes.position; pa.setXYZ(0, tmp.x, tmp.y, tmp.z); pa.setXYZ(1, R.bob.position.x, R.bob.position.y + 0.12, R.bob.position.z); pa.needsUpdate = true; }
+        const c = R.caught;
+        if (R.hookLine.visible && c) { const pa = R.hookLine.geometry.attributes.position; R.tip.getWorldPosition(tmp); pa.setXYZ(0, tmp.x, tmp.y, tmp.z); pa.setXYZ(1, c.g.position.x + 0.3 * c.g.scale.x, c.g.position.y + 0.15, c.g.position.z); pa.needsUpdate = true; }
+      }
       camera.position.x = camHome.p.x + Math.sin(time * 0.18) * 0.3; camera.lookAt(camHome.t);
     },
-    async play(n) {
-      if (shown) { scene.remove(shown.g, shown.spr); fishes.delete(shown.n); shown = null; }
-      const f = fishes.get(n); if (!f) return;
-      // 던질 자리: 물고기 앞쪽, 연못 안
-      const p = f.g.position.clone().add(new THREE.Vector3(Math.cos(f.h), 0, Math.sin(f.h)).multiplyScalar(1.4));
-      const rr = Math.hypot(p.x, p.z); if (rr > PR - 1.2) p.multiplyScalar((PR - 1.2) / rr);
-      p.y = 0;
-      // 던지기
-      snd.whoosh(0.5);
-      await anim(0.35, (u) => { rod.rotation.x = rodRest.x - 0.5 * u; }, ease.out);
-      tip.getWorldPosition(tmp); const s0 = tmp.clone(); bob.visible = line.visible = true;
-      const mid = s0.clone().lerp(p, 0.5); mid.y += 2.5;
-      const cv = new THREE.QuadraticBezierCurve3(s0, mid, p);
-      await anim(0.8, (u) => { bob.position.copy(cv.getPoint(u)); rod.rotation.x = rodRest.x - 0.5 + 0.5 * u; }, ease.io);
-      snd.plop(); ripple(p);
-      lure = p;
-      // 물고기가 다가옴
-      f.mode = 'go';
-      const t0 = performance.now();
-      await new Promise((res) => { const iv = setInterval(() => { const d = Math.hypot(f.g.position.x - p.x, f.g.position.z - p.z); if (d < 0.35 || performance.now() - t0 > 4500) { clearInterval(iv); res(); } }, 30); });
-      f.mode = 'bite';
-      snd.drumroll(2.2);
-      // 찌가 까딱까딱
-      for (const k of [0.08, 0.12, 0.28]) { await anim(0.32, (u) => { bob.position.y = -Math.sin(u * Math.PI) * k; }); ripple(p); await wait(0.25); }
-      await anim(0.25, (u) => { bob.position.y = -0.35 * u; });
-      // 낚아채기!
-      snd.reel(1.0); snd.splash(); splash(p, 60); ripple(p, true);
-      bob.visible = line.visible = false; hookLine.visible = true;
-      caught = f; f.mode = 'air'; lure = null;
-      const dir = camHome.t.clone().sub(camHome.p).normalize();
-      const front = camHome.p.clone().add(dir.multiplyScalar(7.2)); front.y += 0.35;
-      const q = f.g.position.clone(); q.y = 0;
-      const top = q.clone(); top.y = 3.4;
-      const cv2 = new THREE.QuadraticBezierCurve3(f.g.position.clone(), top, front);
-      const s1 = f.g.scale.x;
-      const r0 = f.g.rotation.y;
-      anim(1.1, (u) => { rod.rotation.x = rodRest.x - 0.7 * Math.sin(u * Math.PI / 2); }, ease.out);
-      await anim(1.2, (u) => {
-        f.g.position.copy(cv2.getPoint(u)); f.g.scale.setScalar(s1 + u * 1.0);
-        f.g.rotation.y = r0 + (Math.atan2(0, 1) - r0) * u; f.g.rotation.z = Math.sin(u * Math.PI) * 0.6;
-      }, ease.out);
-      f.g.rotation.set(0, 0, 0.25); f.mode = 'show';
-      // 대롱대롱
-      await anim(1.0, (u) => { f.g.rotation.z = 0.25 + Math.sin(u * Math.PI * 4) * 0.2 * (1 - u); f.g.rotation.x = Math.sin(u * Math.PI * 6) * 0.3 * (1 - u); });
-      shown = f;
-      anim(0.8, (u) => { rod.rotation.x = rodRest.x - 0.7 + 0.2 * u; }, ease.io);
+    async play(ns) {
+      ns = (Array.isArray(ns) ? ns : [ns]).filter((n) => fishes.has(n)).slice(0, 2);
+      for (const s of shown) { scene.remove(s.g, s.spr); fishes.delete(s.n); }
+      shown = [];
+      for (const R of rods) { R.hookLine.visible = false; R.caught = null; R.rod.rotation.copy(R.rest); }
+      if (!ns.length) return;
+      // 2마리면 각 낚싯대 쪽에 가까운 물고기를 맡김
+      // 앞에 걸리는 자리는 호명 순서대로 왼쪽→오른쪽
+      const fs = ns.map((n) => fishes.get(n));
+      const offs = fs.length > 1 ? [-1.55, 1.55] : [0];
+      let rs = [rods[0], rods[1]]; // 오른쪽 낚싯대가 오른쪽 물고기를
+      if (fs.length === 2) rs = fs[0].g.position.x > fs[1].g.position.x ? [rods[0], rods[1]] : [rods[1], rods[0]];
+      snd.drumroll(fs.length > 1 ? 3.4 : 2.6);
+      await Promise.all(fs.map((f, i) => cast(rs[i], f, offs[i], i * 0.35)));
     },
     leave() {},
   };
+  async function cast(R, f, offX, delay) {
+    if (delay) await wait(delay);
+    // 던질 자리: 물고기 앞쪽, 연못 안
+    const p = f.g.position.clone().add(new THREE.Vector3(Math.cos(f.h), 0, Math.sin(f.h)).multiplyScalar(1.4));
+    const rr = Math.hypot(p.x, p.z); if (rr > PR - 1.2) p.multiplyScalar((PR - 1.2) / rr);
+    p.y = 0;
+    const rx = R.rest.x;
+    snd.whoosh(0.5);
+    await anim(0.35, (u) => { R.rod.rotation.x = rx - 0.5 * u; }, ease.out);
+    R.tip.getWorldPosition(tmp); const s0 = tmp.clone(); R.bob.visible = R.line.visible = true;
+    const mid = s0.clone().lerp(p, 0.5); mid.y += 2.5;
+    const cv = new THREE.QuadraticBezierCurve3(s0, mid, p);
+    await anim(0.8, (u) => { R.bob.position.copy(cv.getPoint(u)); R.rod.rotation.x = rx - 0.5 + 0.5 * u; }, ease.io);
+    snd.plop(); ripple(p);
+    lures.set(f, p);
+    f.mode = 'go';
+    const t0 = performance.now();
+    await new Promise((res) => { const iv = setInterval(() => { const d = Math.hypot(f.g.position.x - p.x, f.g.position.z - p.z); if (d < 0.35 || performance.now() - t0 > 4500) { clearInterval(iv); res(); } }, 30); });
+    f.mode = 'bite';
+    for (const k of [0.08, 0.12, 0.28]) { await anim(0.32, (u) => { R.bob.position.y = -Math.sin(u * Math.PI) * k; }); ripple(p); await wait(0.25); }
+    await anim(0.25, (u) => { R.bob.position.y = -0.35 * u; });
+    // 낚아채기!
+    snd.reel(1.0); snd.splash(); splash(p, 60); ripple(p, true);
+    R.bob.visible = R.line.visible = false; R.hookLine.visible = true;
+    R.caught = f; f.mode = 'air'; lures.delete(f);
+    const dir = camHome.t.clone().sub(camHome.p).normalize();
+    const front = camHome.p.clone().add(dir.multiplyScalar(7.2)); front.y += 0.35; front.x += offX;
+    const top = f.g.position.clone(); top.y = 3.4;
+    const cv2 = new THREE.QuadraticBezierCurve3(f.g.position.clone(), top, front);
+    const s1 = f.g.scale.x, r0 = f.g.rotation.y;
+    const grow = offX ? 0.75 : 1.0;
+    anim(1.1, (u) => { R.rod.rotation.x = rx - 0.7 * Math.sin(u * Math.PI / 2); }, ease.out);
+    await anim(1.2, (u) => {
+      f.g.position.copy(cv2.getPoint(u)); f.g.scale.setScalar(s1 + u * grow);
+      f.g.rotation.y = r0 * (1 - u); f.g.rotation.z = Math.sin(u * Math.PI) * 0.6;
+    }, ease.out);
+    f.g.rotation.set(0, 0, 0.25); f.mode = 'show';
+    await anim(1.0, (u) => { f.g.rotation.z = 0.25 + Math.sin(u * Math.PI * 4) * 0.2 * (1 - u); f.g.rotation.x = Math.sin(u * Math.PI * 6) * 0.3 * (1 - u); });
+    shown.push(f);
+    anim(0.8, (u) => { R.rod.rotation.x = rx - 0.7 + 0.2 * u; }, ease.io);
+  }
   return view;
 
   function lotus() {

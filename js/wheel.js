@@ -108,7 +108,8 @@ export async function wheelView({ pool = [] }) {
       camera.position.x = Math.sin(time * 0.2) * 0.3; camera.lookAt(0, 3.85, 0);
     },
     topNumber() { const N = list.length; const i = ((Math.round(wheel.rotation.z / step) % N) + N) % N; return list[i]; },
-    async play(n) {
+    async play(ns) {
+      const n = Array.isArray(ns) ? ns[0] : ns;
       if (pending != null) { list = list.filter((x) => x !== pending); pending = null; draw(); }
       const i = list.indexOf(n); if (i < 0) return;
       spinning = true; view.dir = 1;

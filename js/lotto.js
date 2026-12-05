@@ -1,15 +1,19 @@
-// 로터리 추첨기: 유리 구 안에서 번호 공이 튀고, 하나씩 튀어나옴
-import { THREE, baseScene, goldMat, ballTex, plateTex, anim, ease, wait, rnd, toScreen } from './stage.js';
+// 로터리 추첨기: 유리 구 안에서 공이 튀고, 튀어나옴
+//  - mode 'single' : 경품용. 번호 공 → play([n, ...]) 로 1~2개 꺼냄
+//  - mode 'entry'  : 조 배정용. 조 공(1조~7조) → show(t) 로 꺼내 보여 주고, sync(bag) 로 공 자리 맞춤
+import { THREE, baseScene, goldMat, ballTex, anim, ease, wait, rnd, toScreen } from './stage.js';
 import { snd } from './sound.js';
 
-const R = 2.05, r = 0.2;
-const BALL_GEO = new THREE.SphereGeometry(r, 32, 20); BALL_GEO.userData.keep = true;
+const R = 2.05;
+export const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#d9a93f', '#7b8796', '#7b5230', '#8fd14f', '#3a3f4a'];
 
-export async function lottoView({ mode = 'single', balls = [], teams = 7, placed = {}, leaders = [] }) {
+export async function lottoView({ mode = 'single', balls = [], teams = 7, bag = null }) {
+  const entry = mode === 'entry';
+  const r = entry ? 0.46 : 0.2;
+  const ballGeo = new THREE.SphereGeometry(r, 32, 20);
   const scene = baseScene({ fog: new THREE.Fog('#0a1640', 20, 45) });
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
-  const teamMode = mode === 'teams';
-  const C = new THREE.Vector3(teamMode ? -4.6 : 0, 3.1, 0);
+  const C = new THREE.Vector3(entry ? -0.2 : 0, 3.1, 0);
 
   // 조명
   scene.add(new THREE.HemisphereLight('#bcd0ff', '#1a1030', 0.7));
@@ -29,7 +33,6 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
   const g2 = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.06, 12, 64), ringM); g2.rotation.x = Math.PI / 2; g2.position.y = 0.36; stand.add(g2);
   const g3 = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.8, 0.8, 32), ringM); g3.position.y = 0.75; stand.add(g3);
   const g4 = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 12, 48), ringM); g4.rotation.x = Math.PI / 2; g4.position.y = C.y - R + 0.05; stand.add(g4);
-  // 받침 기둥 셋
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, C.y - R + 0.2, 10), ringM); leg.position.set(Math.cos(a) * 0.75, (C.y - R) / 2 + 0.6, Math.sin(a) * 0.75); stand.add(leg); }
 
   // 유리 구
@@ -38,157 +41,118 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
   const cage = new THREE.Group(); cage.position.copy(C); scene.add(cage);
   const eq = new THREE.Mesh(new THREE.TorusGeometry(R + 0.06, 0.05, 12, 96), ringM); eq.rotation.x = Math.PI / 2; cage.add(eq);
   for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(R + 0.06, 0.035, 10, 96), ringM); m.rotation.y = i * Math.PI / 2 + Math.PI / 4; cage.add(m); }
-  // 위쪽 목 (공이 나오는 곳)
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.55, 32, 1, true), ringM); neck.position.set(C.x, C.y + R + 0.18, C.z); scene.add(neck);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 10, 32), ringM); lip.rotation.x = Math.PI / 2; lip.position.set(C.x, C.y + R + 0.46, C.z); scene.add(lip);
-  // 왕관 장식
+  const neckR = entry ? 0.56 : 0.3;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(neckR, neckR + 0.12, 0.55, 32, 1, true), ringM); neck.position.set(C.x, C.y + R + 0.18, C.z); scene.add(neck);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(neckR, 0.05, 10, 32), ringM); lip.rotation.x = Math.PI / 2; lip.position.set(C.x, C.y + R + 0.46, C.z); scene.add(lip);
   const crown = new THREE.Group(); crown.position.set(C.x, C.y + R + 0.5, C.z);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), ringM); sp.position.set(Math.cos(a) * 0.36, 0.12, Math.sin(a) * 0.36); crown.add(sp); const gem = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff5c8' })); gem.position.set(Math.cos(a) * 0.36, 0.28, Math.sin(a) * 0.36); crown.add(gem); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 8), ringM); sp.position.set(Math.cos(a) * (neckR + 0.06), 0.12, Math.sin(a) * (neckR + 0.06)); crown.add(sp); const gem = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff5c8' })); gem.position.set(Math.cos(a) * (neckR + 0.06), 0.28, Math.sin(a) * (neckR + 0.06)); crown.add(gem); }
   scene.add(crown);
 
   // 공
-  const B = new Map(); // n -> {mesh, p, v, state}
-  const mkBall = (n, gold = false) => {
-    const mat = new THREE.MeshStandardMaterial({ map: ballTex(n, gold ? '#f0c85a' : '#ffffff', '#13204a', gold ? null : null), roughness: 0.25, metalness: gold ? 0.5 : 0.05 });
-    const m = new THREE.Mesh(BALL_GEO, mat); scene.add(m); return m;
-  };
-  const inside = balls.filter((n) => !placed[n]);
-  for (const n of inside) {
-    const m = mkBall(n);
-    const p = new THREE.Vector3(rnd(-1, 1), rnd(-1, 0.2), rnd(-1, 1)).normalize().multiplyScalar(rnd(0, R - r - 0.05)); p.y = -Math.abs(p.y) * 0.9;
-    B.set(n, { mesh: m, p, v: new THREE.Vector3(), free: true });
+  const B = new Map(); // key -> {mesh, p, v, free, state}
+  const keys = entry ? Array.from({ length: teams }, (_, i) => i + 1) : balls;
+  for (const k of keys) {
+    const mat = entry
+      ? new THREE.MeshStandardMaterial({ map: ballTex(`${k}조`, TEAM_COLORS[(k - 1) % TEAM_COLORS.length], '#0d1b4d'), roughness: 0.22, metalness: 0.1 })
+      : new THREE.MeshStandardMaterial({ map: ballTex(k, '#ffffff', '#13204a'), roughness: 0.25, metalness: 0.05 });
+    const m = new THREE.Mesh(ballGeo, mat); scene.add(m);
+    const p = randIn();
+    B.set(k, { mesh: m, p, v: new THREE.Vector3(), free: true, state: 'in' });
   }
+  function randIn() { const p = new THREE.Vector3(rnd(-1, 1), rnd(-1, 0.2), rnd(-1, 1)).normalize().multiplyScalar(rnd(0, R - r - 0.05)); p.y = -Math.abs(p.y) * 0.9; return p; }
 
-  // 조 통 (조 배정 모드)
-  const tubes = [];
-  if (teamMode) {
-    const x0 = -1.5, x1 = 6.3, H = 4.3;
-    const glassM = new THREE.MeshPhysicalMaterial({ color: '#dfe9ff', transparent: true, opacity: 0.13, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
-    for (let t = 1; t <= teams; t++) {
-      const x = teams > 1 ? x0 + (x1 - x0) * (t - 1) / (teams - 1) : 2;
-      const g = new THREE.Group(); g.position.set(x, 0, 0); scene.add(g);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.3, 32), navyM); base.position.y = 0.15; g.add(base);
-      const bring = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.035, 8, 40), ringM); bring.rotation.x = Math.PI / 2; bring.position.y = 0.3; g.add(bring);
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, H, 32, 1, true), glassM); tube.position.y = 0.3 + H / 2; tube.renderOrder = 2; g.add(tube);
-      const top = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.03, 8, 32), ringM); top.rotation.x = Math.PI / 2; top.position.y = 0.3 + H; g.add(top);
-      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.36), new THREE.MeshBasicMaterial({ map: plateTex(`${t}조`, { size: 120 }), toneMapped: false }));
-      lbl.position.set(0, 0.6 + H + 0.35, 0); g.add(lbl);
-      tubes.push({ x, y0: 0.3, n: 0 });
-    }
-    // 조장 공 (금빛) + 이미 배정된 공
-    leaders.forEach((n, i) => { if (i < teams) { const m = mkBall(n, true); placeIn(m, i + 1, 0); m.rotation.y = 0; } });
-    const order = Object.entries(placed).filter(([n]) => balls.includes(+n)).sort((a, b) => a[1] - b[1]);
-    const cnt = Array(teams + 1).fill(1);
-    for (const [n, t] of order) { const m = mkBall(+n); placeIn(m, t, cnt[t]++); }
+  // 조 배정: 이번 바퀴에 나온 공이 앉는 받침 (조 번호 순서)
+  const TS = Math.min(0.84, 5.9 / teams), TK = Math.min(0.88, TS / 0.95); // 받침 간격·공 크기
+  const trayPos = (t) => new THREE.Vector3(C.x + (t - (teams + 1) / 2) * TS, r * TK + 0.05, 2.9);
+  if (entry) {
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(TS * teams + 0.4, 0.1, 1.2), navyM); tray.position.set(C.x, 0.05, 2.9); scene.add(tray);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(TS * teams + 0.5, 0.04, 1.3), ringM); tr.position.set(C.x, 0.0, 2.9); scene.add(tr);
   }
-  function slotPos(t, k) { const tb = tubes[t - 1]; return new THREE.Vector3(tb.x, tb.y0 + r + 0.01 + k * (2 * r + 0.02), 0); }
-  function placeIn(m, t, k) { m.position.copy(slotPos(t, k)); m.rotation.set(0, 0, 0); }
 
   // 카메라
-  const camHome = teamMode ? { p: new THREE.Vector3(0.8, 3.4, 17.2), t: new THREE.Vector3(0.8, 1.75, 0) } : { p: new THREE.Vector3(0, 4.0, 9.6), t: new THREE.Vector3(0, 3.0, 0) };
+  const camHome = entry ? { p: new THREE.Vector3(C.x, 5.0, 15.0), t: new THREE.Vector3(C.x, 1.45, 0) } : { p: new THREE.Vector3(0, 4.0, 9.6), t: new THREE.Vector3(0, 3.0, 0) };
   camera.position.copy(camHome.p); camera.lookAt(camHome.t);
+  function faceCam(m, at) { const o = new THREE.Object3D(); o.position.copy(at); o.lookAt(camHome.p); m.quaternion.copy(o.quaternion); }
+  const dir = camHome.t.clone().sub(camHome.p).normalize();
+  // 처음 상태: bag에 없는 공은 받침에
+  if (entry && bag) for (const [t, b] of B) if (!bag.includes(t)) { b.free = false; b.state = 'tray'; b.mesh.position.copy(trayPos(t)); b.mesh.scale.setScalar(TK); faceCam(b.mesh, trayPos(t)); }
+  const exitPt = () => new THREE.Vector3(C.x, C.y + R + 0.6, C.z);
+  let shown = [];
 
   const view = {
     scene, camera, mixing: false,
     mix(on) { this.mixing = on; if (on) snd.whoosh(0.8); },
-    tubeX() { return tubes.map((tb) => toScreen(new THREE.Vector3(tb.x, 0, 0), camera).x); },
-    tubeY() { return toScreen(new THREE.Vector3(tubes[0]?.x || 0, 0, 0.5), camera).y; },
-    onResize() { setTimeout(() => view.onLayout?.(), 0); },
     update(dt, time) {
       cage.rotation.y += dt * (this.mixing ? 0.6 : 0.08);
       crown.rotation.y -= dt * 0.3;
       sim(dt);
-      // 살짝 숨쉬는 카메라
-      camera.position.x = camHome.p.x + Math.sin(time * 0.25) * 0.25;
+      camera.position.x = camHome.p.x + Math.sin(time * 0.25) * 0.2;
       camera.lookAt(camHome.t);
     },
-    // 공 하나 꺼내기. 조 모드면 t조 통 k번째 자리로
-    async draw(n, t = 0, k = 0, fast = false, onShow = null) {
-      const b = B.get(n); if (!b) return;
-      b.free = false;
+    // 공 하나를 구 밖으로 꺼내 카메라 앞 spot 으로
+    async popTo(k, spot, scl, quick = false) {
+      const b = B.get(k); if (!b) return null;
+      b.free = false; b.state = 'front';
       const m = b.mesh;
-      const start = C.clone().add(b.p);
-      const exit = new THREE.Vector3(C.x, C.y + R + 0.55, C.z);
-      if (!fast) snd.drumroll(0.9);
-      // 구 안에서 목으로 올라감
-      await anim(fast ? 0.35 : 0.8, (u) => { m.position.lerpVectors(start, new THREE.Vector3(C.x, C.y + R - r, C.z), u); }, ease.io);
+      const start = m.position.clone(), exit = exitPt();
+      await anim(quick ? 0.3 : 0.55, (u) => { m.position.lerpVectors(start, exit, u); }, ease.io);
       snd.pop();
-      await anim(fast ? 0.15 : 0.3, (u) => { m.position.set(C.x, C.y + R - r + (exit.y - (C.y + R - r)) * u, C.z); });
-      B.delete(n);
-      if (!fast) {
-        // 카메라 앞으로 크게
-        const dir = camHome.t.clone().sub(camHome.p).normalize();
-        const front = camHome.p.clone().add(dir.multiplyScalar(teamMode ? 5.5 : 5.2)); front.y += teamMode ? -0.1 : 0.45;
-        const p0 = m.position.clone(); const mid = p0.clone().lerp(front, 0.5); mid.y += 1.2;
-        const curve = new THREE.QuadraticBezierCurve3(p0, mid, front);
-        snd.whoosh(0.5);
-        const q0 = m.quaternion.clone(); const look = new THREE.Object3D(); look.position.copy(front); look.lookAt(camera.position);
-        await anim(0.7, (u) => { m.position.copy(curve.getPoint(u)); m.scale.setScalar(1 + u * 2.6); m.quaternion.slerpQuaternions(q0, look.quaternion, u); }, ease.out);
-        onShow?.();
-        await anim(teamMode ? 1.1 : 1.6, (u) => { m.rotation.y = look.rotation.y + Math.sin(u * Math.PI * 2) * 0.12; });
+      const mid = exit.clone().lerp(spot, 0.5); mid.y += 1.2;
+      const cv = new THREE.QuadraticBezierCurve3(exit, mid, spot);
+      const look = new THREE.Object3D(); look.position.copy(spot); look.lookAt(camHome.p);
+      const q0 = m.quaternion.clone();
+      await anim(quick ? 0.35 : 0.6, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(1 + (scl - 1) * u); m.quaternion.slerpQuaternions(q0, look.quaternion, u); }, ease.out);
+      return m;
+    },
+    // 조 배정: t조 공을 꺼내 크게 보여 줌 (보여 준 뒤 onShow)
+    async show(t, quick = false, onShow = null) {
+      if (!this.mixing) this.mix(true);
+      const spot = camHome.p.clone().add(dir.clone().multiplyScalar(6.2)); spot.y += 0.25; spot.x += 0;
+      if (!quick) { snd.drumroll(0.6); await wait(0.4); }
+      await this.popTo(t, spot, quick ? 1.4 : 1.75, quick);
+      onShow?.(toScreen(spot.clone().add(new THREE.Vector3(0, -r * 1.75 - 0.15, 0)), camera));
+      await wait(quick ? 0.5 : 1.1);
+    },
+    // 조 배정: bag 에 든 조 공은 구 안으로, 나머지는 받침으로
+    async sync(bagNow, quick = false) {
+      const jobs = [];
+      for (const [t, b] of B) {
+        const inBag = bagNow.includes(t);
+        const m = b.mesh;
+        if (!inBag && b.state !== 'tray') {
+          b.free = false; b.state = 'tray';
+          const p0 = m.position.clone(), s0 = m.scale.x, dst = trayPos(t);
+          const mid = p0.clone().lerp(dst, 0.5); mid.y += 1.0;
+          const cv = new THREE.QuadraticBezierCurve3(p0, mid, dst);
+          const look = new THREE.Object3D(); look.position.copy(dst); look.lookAt(camHome.p);
+          const q0 = m.quaternion.clone();
+          jobs.push(anim(quick ? 0.35 : 0.55, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(s0 + (TK - s0) * u); m.quaternion.slerpQuaternions(q0, look.quaternion, u); }, ease.io).then(() => snd.drop()));
+        } else if (inBag && b.state !== 'in') {
+          const p0 = m.position.clone(), s0 = m.scale.x, top = exitPt();
+          const mid = p0.clone().lerp(top, 0.5); mid.y += 1.6;
+          const cv = new THREE.QuadraticBezierCurve3(p0, mid, top);
+          jobs.push(wait(rnd(0, 0.25)).then(() => anim(0.55, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(s0 + (1 - s0) * u); }, ease.io)).then(() => {
+            b.p.set(rnd(-0.2, 0.2), R - r - 0.05, rnd(-0.2, 0.2)); b.v.set(rnd(-1, 1), -2, rnd(-1, 1)); b.free = true; b.state = 'in';
+          }));
+        }
       }
-      if (!teamMode) { view.shown = m; onShow?.(); return; }
-      // 조 통으로
-      const tb = tubes[t - 1]; const dst = slotPos(t, k); const above = new THREE.Vector3(tb.x, 0.3 + 4.3 + 0.6, 0);
-      const p0 = m.position.clone(), s0 = m.scale.x;
-      const mid = p0.clone().lerp(above, 0.5); mid.y += 1.5;
-      const curve = new THREE.QuadraticBezierCurve3(p0, mid, above);
-      await anim(fast ? 0.55 : 0.7, (u) => { m.position.copy(curve.getPoint(u)); m.scale.setScalar(s0 + (1 - s0) * u); m.rotation.x += 0.2; }, ease.io);
-      await anim(fast ? 0.3 : 0.45, (u) => { m.position.lerpVectors(above, dst, u); }, ease.in);
-      m.rotation.set(0, 0, 0);
-      snd.drop();
-      await anim(0.15, (u) => { m.position.y = dst.y + Math.sin(u * Math.PI) * 0.08; });
+      if (jobs.length > 2) snd.whoosh(0.6);
+      await Promise.all(jobs);
     },
-    // 한 조 인원을 한꺼번에: 공이 연달아 튀어나와 앞에 한 줄로 → 이름 보여 주고 → t조 통으로
-    async drawGroup(ns, t, k0, onShow = null) {
-      const dir = camHome.t.clone().sub(camHome.p).normalize();
-      const center = camHome.p.clone().add(dir.clone().multiplyScalar(7.2)); center.y += 0.55;
-      const right = new THREE.Vector3(1, 0, 0);
-      const sp = Math.min(1.0, 7.6 / Math.max(1, ns.length));
-      const spots = ns.map((_, i) => center.clone().addScaledVector(right, (i - (ns.length - 1) / 2) * sp));
-      const look = new THREE.Object3D(); look.position.copy(center); look.lookAt(camHome.p);
-      const scl = Math.min(1.9, sp * 1.9);
-      const meshes = [];
-      snd.drumroll(0.8);
-      await wait(0.6);
-      await Promise.all(ns.map(async (n, i) => {
-        await wait(i * 0.2);
-        const b = B.get(n); if (!b) return;
-        b.free = false; B.delete(n);
-        const m = b.mesh; meshes[i] = m;
-        const start = C.clone().add(b.p);
-        const exit = new THREE.Vector3(C.x, C.y + R + 0.55, C.z);
-        await anim(0.3, (u) => { m.position.lerpVectors(start, exit, u); }, ease.in);
-        snd.pop();
-        const mid = exit.clone().lerp(spots[i], 0.5); mid.y += 1.4;
-        const cv = new THREE.QuadraticBezierCurve3(exit, mid, spots[i]);
-        const q0 = m.quaternion.clone();
-        await anim(0.65, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(1 + (scl - 1) * u); m.quaternion.slerpQuaternions(q0, look.quaternion, u); }, ease.out);
-      }));
-      snd.chime();
-      onShow?.(spots.map((p) => toScreen(p.clone().add(new THREE.Vector3(0, -0.2 * scl - 0.12, 0)), camera)));
-      await wait(2.3);
-      onShow?.(null);
-      // 통으로
-      const tb = tubes[t - 1]; const above = new THREE.Vector3(tb.x, 0.3 + 4.3 + 0.6, 0);
-      snd.whoosh(0.6);
-      await Promise.all(meshes.map(async (m, i) => {
-        if (!m) return;
-        await wait(i * 0.12);
-        const p0 = m.position.clone(); const mid = p0.clone().lerp(above, 0.5); mid.y += 1.2;
-        const cv = new THREE.QuadraticBezierCurve3(p0, mid, above);
-        await anim(0.6, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(scl + (1 - scl) * u); }, ease.io);
-        const dst = slotPos(t, k0 + i);
-        await anim(0.35, (u) => { m.position.lerpVectors(above, dst, u); }, ease.in);
-        m.rotation.set(0, 0, 0); snd.drop();
-      }));
-    },
-    // 경품용: 같은 이름으로
-    async play(n) {
-      if (this.shown) { scene.remove(this.shown); this.shown.material.map.dispose(); this.shown.material.dispose(); this.shown = null; }
+    // 경품: 번호 공 1~2개를 함께 꺼냄
+    async play(ns) {
+      for (const m of shown) { scene.remove(m); m.material.map.dispose(); m.material.dispose(); }
+      shown = [];
       if (!this.mixing) { this.mix(true); await wait(1.0); }
       snd.drumroll(1.5); await wait(1.4);
-      await this.draw(n, 0, 0, false);
+      const center = camHome.p.clone().add(dir.clone().multiplyScalar(5.4)); center.y += 0.5;
+      const gap = ns.length > 1 ? 1.75 : 0;
+      await Promise.all(ns.map(async (n, i) => {
+        await wait(i * 0.45);
+        const spot = center.clone().add(new THREE.Vector3((i - (ns.length - 1) / 2) * gap, 0, 0));
+        const m = await this.popTo(n, spot, ns.length > 1 ? 3.0 : 3.4);
+        if (m) { B.delete(n); shown.push(m); }
+      }));
       this.mix(false);
     },
   };
@@ -198,12 +162,13 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
   function sim(dt) {
     const arr = [...B.values()].filter((b) => b.free);
     const sub = 3, h = dt / sub, lim = R - r;
+    const push = entry ? 1.25 : 1; // 큰 공은 바람을 조금 더
     for (let s = 0; s < sub; s++) {
       for (const b of arr) {
         b.v.y -= 9.8 * h;
         if (view.mixing) {
-          const low = Math.max(0, -(b.p.y) / R); // 아래쪽일수록 바람 셈
-          b.v.y += (16 + 22 * low) * h * (0.6 + Math.random() * 0.8);
+          const low = Math.max(0, -(b.p.y) / R);
+          b.v.y += (16 + 22 * low) * push * h * (0.6 + Math.random() * 0.8);
           b.v.x += (Math.random() - 0.5) * 30 * h - b.p.z * 2 * h; b.v.z += (Math.random() - 0.5) * 30 * h + b.p.x * 2 * h;
         }
         b.v.multiplyScalar(1 - 0.4 * h);
@@ -229,7 +194,7 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
       b.mesh.rotation.x += b.v.z * dt / r * 0.5; b.mesh.rotation.z -= b.v.x * dt / r * 0.5;
     }
   }
-  // 처음에 바닥에 가라앉히기
   for (let i = 0; i < 90; i++) sim(1 / 60);
+  if (entry) view.mix(true);
   return view;
 }

@@ -1,30 +1,34 @@
-// 팀GT 페어웰 파티 진행 파일: 명단·조 배정·발표 순서·경품 추첨
+// 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
 import { setView, shuffle, pick, wait } from './stage.js';
 import { snd, unlock, soundOn, setSound } from './sound.js';
 import { call, hideCall, confetti } from './fx.js';
 
-export const VERSION = '1.0';
+export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
-const KEY = 'tgt-party-v1';
+const KEY = 'tgt-party-v2';
 const $ = (s) => document.querySelector(s);
+const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#d9a93f', '#7b8796', '#7b5230', '#8fd14f', '#3a3f4a'];
+const tColor = (t) => TEAM_COLORS[(t - 1) % TEAM_COLORS.length];
 
 /* ---------------- 저장되는 상태 ---------------- */
+// team: 번호→조, bag: 이번 바퀴에 아직 안 나온 조, hist: 배정 순서(취소용), last: 마지막 손등 번호
 function fresh() {
-  return { last: 50, teams: 7, names: {}, absent: {}, team: {}, order: [], prizes: PRIZES.map((name) => ({ name, w: [null, null] })), way: 'wheel', sel: 0 };
+  return { teams: 7, last: 7, team: {}, bag: [], hist: [], absent: {}, order: [], prizes: PRIZES.map((name) => ({ name, w: [null, null] })), way: 'wheel', sel: 0, per: 2 };
 }
 export const S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}'));
 export const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const nums = () => Array.from({ length: S.last }, (_, i) => i + 1);
 export const present = () => nums().filter((n) => !S.absent[n]);
 export const isLead = (n) => n <= S.teams;
-export const nameOf = (n) => (S.names[n] || '').trim();
-export const label = (n) => (nameOf(n) ? `${n}번 ${nameOf(n)}` : `${n}번`);
+export const label = (n) => `${n}번`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const labelHTML = (n) => `<b>${n}</b>${esc(nameOf(n))}`;
+const labelHTML = (n) => `<b>${n}</b>번`;
+const fullBag = () => Array.from({ length: S.teams }, (_, i) => i + 1);
+if (!S.bag.length) S.bag = fullBag();
 
 /* ---------------- 화면 이동 ---------------- */
 let screen = 'home', game = null, busy = false;
-const TITLES = { roster: '명단 입력', teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
+const TITLES = { teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
 async function go(id) {
   if (busy) return;
   unlock();
@@ -32,12 +36,11 @@ async function go(id) {
   game?.leave?.(); game = null;
   setView(null);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
-  document.body.className = id === 'home' ? 'home' : id === 'prize' ? 'prizeMode' : '';
+  document.body.className = id === 'home' ? 'home' : id === 'prize' ? 'prizeMode' : id === 'teams' ? 'teamsMode' : '';
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
   if (id === 'home') homeInfo();
-  if (id === 'roster') buildRoster();
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
   if (id === 'prize') await enterPrize();
@@ -51,176 +54,116 @@ sndBtn();
 function loading(on) { $('#loading').classList.toggle('on', on); }
 
 function homeInfo() {
-  const p = present(), named = p.filter((n) => nameOf(n)).length;
-  $('#mRoster').textContent = `${p.length}명 · 이름 ${named}명 입력`;
-  const done = p.filter((n) => isLead(n) || S.team[n]).length;
-  $('#mTeams').textContent = done ? `${done}/${p.length}명 배정됨` : '로터리 추첨기';
+  const n = present().length;
+  $('#mTeams').textContent = S.last > S.teams ? `${S.last}번까지 입장 · ${n}명` : '입장하는 대로 바로 배정';
   $('#mOrder').textContent = S.order.length ? S.order.map((t) => t + '조').join(' · ') : `${S.teams}개 조 자동차 레이스`;
   const won = S.prizes.reduce((a, p) => a + p.w.filter(Boolean).length, 0);
   $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
 }
 
-/* ---------------- 명단 입력 ---------------- */
-function buildRoster() {
-  $('#rLast').value = S.last; $('#rTeams').value = S.teams;
-  const g = $('#rGrid'); g.innerHTML = '';
-  g.style.gridTemplateRows = `repeat(${Math.ceil(S.last / 5)}, auto)`;
-  for (const n of nums()) {
-    const row = document.createElement('div');
-    row.className = 'rRow' + (isLead(n) ? ' lead' : '') + (S.absent[n] ? ' out' : '');
-    row.innerHTML = `<span class="no">${n}</span><input data-n="${n}" placeholder="${isLead(n) ? n + '조 조장' : ''}" value="${esc(S.names[n] || '')}"><button>불참</button>`;
-    const inp = row.querySelector('input');
-    inp.oninput = () => { S.names[n] = inp.value; save(); count(); };
-    inp.onkeydown = (e) => {
-      if (e.key === 'Enter' || (e.key === 'ArrowDown')) { e.preventDefault(); g.querySelector(`input[data-n="${n + 1}"]`)?.focus(); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); g.querySelector(`input[data-n="${n - 1}"]`)?.focus(); }
-    };
-    row.querySelector('button').onclick = () => {
-      if (S.absent[n]) delete S.absent[n]; else S.absent[n] = 1;
-      row.classList.toggle('out', !!S.absent[n]); save(); count();
-    };
-    g.appendChild(row);
-  }
-  count();
-}
-function count() {
-  const p = present();
-  $('#rCount').textContent = `참석 ${p.length}명 · 이름 ${p.filter((n) => nameOf(n)).length}명 입력`;
-}
-$('#rLast').onchange = () => {
-  const v = Math.max(S.teams + 1, Math.min(120, +$('#rLast').value || 50));
-  const assigned = Object.keys(S.team).filter((n) => +n > v);
-  if (assigned.length && !confirm(`${v}번 뒤 번호 중 이미 조 배정된 사람이 있습니다. 줄일까요?`)) { $('#rLast').value = S.last; return; }
-  assigned.forEach((n) => delete S.team[n]);
-  S.last = v; save(); buildRoster();
-};
-$('#rTeams').onchange = () => {
-  const v = Math.max(2, Math.min(12, +$('#rTeams').value || 7));
-  if (v !== S.teams && Object.keys(S.team).length && !confirm('조 수를 바꾸면 조 배정과 발표 순서를 지웁니다. 바꿀까요?')) { $('#rTeams').value = S.teams; return; }
-  if (v !== S.teams) { S.team = {}; S.order = []; }
-  S.teams = v; save(); buildRoster();
-};
-$('#rClear').onclick = () => { if (confirm('입력한 이름과 불참 표시를 모두 지울까요?')) { S.names = {}; S.absent = {}; save(); buildRoster(); } };
-$('#rPaste').onclick = () => { $('#pasteTxt').value = ''; $('#pasteDlg').showModal(); };
-$('#pasteNo').onclick = () => $('#pasteDlg').close();
-$('#pasteOk').onclick = () => {
-  let k = 0;
-  for (const line of $('#pasteTxt').value.split('\n')) {
-    const m = line.trim().match(/^(\d+)[\s.,:)\-번]*(.+)$/);
-    if (m && +m[1] >= 1) { const n = +m[1]; if (n > S.last) S.last = n; S.names[n] = m[2].trim(); k++; }
-  }
-  save(); $('#pasteDlg').close(); buildRoster(); alert(`${k}명 넣었습니다.`);
-};
-
-/* ---------------- 조 배정 (로터리 추첨기) ---------------- */
-let auto = false;
-function teamCounts() {
-  const c = Array(S.teams + 1).fill(0);
-  for (const n of present()) if (isLead(n) || S.team[n]) c[isLead(n) ? n : S.team[n]]++;
-  return c;
-}
-const teamPool = () => present().filter((n) => !isLead(n) && !S.team[n]);
+/* ---------------- 조 배정: 입장하는 대로 ----------------
+   추첨기 안에 조 공(1~7조). 한 명 들어올 때마다 하나 꺼냄 → 꺼낸 공은 받침으로.
+   7개가 다 나오면 다시 채움 → 조별 인원이 항상 고름. */
+const queue = [];
+let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=1');
-  const members = present().filter((n) => !isLead(n));
-  game = await lottoView({ mode: 'teams', balls: members, teams: S.teams, placed: S.team, leaders: nums().filter(isLead) });
+  const { lottoView } = await import('./lotto.js?v=3');
+  game = await lottoView({ mode: 'entry', teams: S.teams, bag: S.bag });
   setView(game); loading(false);
-  game.onLayout = layoutBoard;
-  plan = null;
-  buildBoard();
-  teamsInfo();
+  queue.length = 0;
+  buildBoard(); teamsInfo();
 }
 function buildBoard() {
-  const b = $('#tBoard'); b.innerHTML = '';
-  for (let t = 1; t <= S.teams; t++) {
-    const col = document.createElement('div'); col.className = 'tCol'; col.id = 'tc' + t;
-    const ms = present().filter((n) => (isLead(n) ? n === t : S.team[n] === t));
-    col.innerHTML = ms.map((n) => `<div class="nm${isLead(n) ? ' lead' : ''}">${labelHTML(n)}</div>`).join('');
-    b.appendChild(col);
-  }
-  layoutBoard();
-}
-function layoutBoard() {
-  if (!game?.tubeX) return;
-  const xs = game.tubeX(); const w = xs.length > 1 ? Math.min(190, (xs[1] - xs[0]) * 0.94) : 150;
-  $('#tBoard').style.top = (game.tubeY() + 6) + 'px';
-  xs.forEach((x, i) => { const c = $('#tc' + (i + 1)); if (c) { c.style.left = x + 'px'; c.style.setProperty('--cw', w + 'px'); } });
-}
-// 한 조씩: 남은 사람을 미리 고르게 나눠 두고(plan), 조 번호 순서로 공개
-let plan = null;
-function makePlan() {
-  const c = teamCounts(); plan = {};
-  for (const n of shuffle(teamPool())) {
-    const min = Math.min(...c.slice(1));
-    const t = pick(c.map((v, i) => i).filter((i) => i > 0 && c[i] === min));
-    c[t]++; (plan[t] ||= []).push(n);
-  }
-}
-function nextTeam() {
-  const pool = new Set(teamPool());
-  if (plan) for (const t in plan) plan[t] = plan[t].filter((n) => pool.has(n));
-  if (!plan || !Object.values(plan).some((a) => a.length)) { if (!pool.size) return 0; makePlan(); }
-  for (let t = 1; t <= S.teams; t++) if (plan[t]?.length) return t;
-  return 0;
+  const b = $('#tBoard');
+  b.style.setProperty('--cols', S.teams);
+  b.innerHTML = fullBag().map((t) => {
+    const ms = Object.keys(S.team).map(Number).filter((n) => S.team[n] === t && !S.absent[n]).sort((a, c) => a - c);
+    return `<div class="tCol" id="tc${t}" style="--tc:${tColor(t)}"><div class="tHead">${t}조<small id="tn${t}">${ms.length + 1}명</small></div>
+      <div class="chips"><div class="chip lead">${t}<i>조장</i></div>${ms.map((n) => `<div class="chip" data-n="${n}">${n}</div>`).join('')}</div></div>`;
+  }).join('');
 }
 function teamsInfo() {
-  const left = teamPool().length, t = left ? nextTeam() : 0;
-  $('#tLeft').textContent = left ? `남은 공 ${left}개` : '모두 배정 완료';
-  $('#tOne').disabled = !left || (busy && !auto);
-  $('#tOne').textContent = t ? `${t}조 뽑기` : '다음 조 뽑기';
-  $('#tAuto').disabled = !left && !auto;
-  $('#tAuto').textContent = auto ? '멈추기' : '끝까지 자동';
+  $('#tNext').value = S.last + 1;
+  $('#tIn').innerHTML = `입장 <b>${S.last + 1 + queue.length}</b>번`;
+  $('#tUndo').disabled = !S.hist.length || running;
+  $('#tCount').textContent = `${present().length}명 (조장 포함)`;
+  $('#tTeams').value = S.teams;
 }
-async function drawTeamGroup() {
-  const t = nextTeam(); if (!t) return false;
-  const ns = plan[t]; plan[t] = [];
-  const k0 = teamCounts()[t];
-  call('', `${t}조`, '', { small: true });
-  const tags = $('#tags');
-  await game.drawGroup(ns, t, k0, (pts) => {
-    tags.querySelectorAll('.tagBig').forEach((e) => e.remove());
-    if (pts) pts.forEach((p, i) => { const d = document.createElement('div'); d.className = 'tagBig'; d.innerHTML = labelHTML(ns[i]); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; tags.appendChild(d); });
-  });
-  hideCall();
-  ns.forEach((n) => (S.team[n] = t)); save();
-  const col = $('#tc' + t);
-  if (col) for (const n of ns) { const d = document.createElement('div'); d.className = 'nm new'; d.innerHTML = labelHTML(n); col.appendChild(d); }
-  return true;
+function enter() {
+  if (screen !== 'teams' || !game) return;
+  unlock();
+  queue.push(1); teamsInfo();
+  if (!running) runQueue();
 }
-async function teamsDone() {
-  game.mix(false); $('#tMix').textContent = '섞기';
-  snd.fanfare(); confetti(); call('', '조 배정 완료', `${S.teams}개 조 · ${present().length}명`, { ms: 7000 });
-}
-async function startMix() { if (!game.mixing) { game.mix(true); $('#tMix').textContent = '섞기 멈춤'; await wait(1.2); } }
-$('#tMix').onclick = () => { game?.mix?.(!game.mixing); $('#tMix').textContent = game?.mixing ? '섞기 멈춤' : '섞기'; };
-$('#tOne').onclick = async () => {
-  if (busy || !game) return; busy = true; teamsInfo();
+async function runQueue() {
+  running = true; busy = true; teamsInfo();
   const g0 = game;
-  await startMix(); await drawTeamGroup();
-  busy = false;
-  if (game === g0) { teamsInfo(); if (!teamPool().length) teamsDone(); }
+  while (queue.length && game === g0) {
+    queue.shift();
+    const n = S.last + 1;
+    const t = pick(S.bag);
+    // 저장 먼저 (화면이 꺼져도 기록은 남게)
+    S.team[n] = t; S.last = n; S.bag = S.bag.filter((x) => x !== t); S.hist.push(n);
+    const refill = !S.bag.length; if (refill) S.bag = fullBag();
+    save();
+    const quick = queue.length > 0;
+    await game.show(t, quick, () => { call('', `${n}번 → ${t}조`, '', { small: true, ms: quick ? 900 : 1700 }); snd.chime(); });
+    addChip(n, t);
+    teamsInfo();
+    if (refill) { await game.sync([], quick); await game.sync(S.bag, quick); }
+    else await game.sync(S.bag, quick);
+  }
+  running = false; busy = false;
+  if (game === g0) teamsInfo();
+}
+function addChip(n, t) {
+  const col = $(`#tc${t} .chips`); if (!col) return;
+  col.querySelectorAll('.chip.new').forEach((c) => c.classList.remove('new'));
+  const d = document.createElement('div'); d.className = 'chip new'; d.dataset.n = n; d.textContent = n; col.appendChild(d);
+  $('#tn' + t).textContent = `${col.children.length}명`;
+}
+$('#tIn').onclick = enter;
+addEventListener('keydown', (e) => {
+  if (screen !== 'teams' || e.target.tagName === 'INPUT' || e.repeat) return;
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); enter(); }
+});
+$('#tNext').onchange = () => {
+  if (running) { teamsInfo(); return; }
+  const v = Math.max(S.teams + 1, Math.min(200, +$('#tNext').value || S.last + 1));
+  // 번호를 건너뛰면 그 사이 번호는 불참으로
+  if (v > S.last + 1) { for (let n = S.last + 1; n < v; n++) S.absent[n] = 1; S.last = v - 1; }
+  else if (v <= S.last) { alert(`${v}번은 이미 입장했습니다. 잘못 누른 번호는 "마지막 취소"로 지우세요.`); }
+  save(); teamsInfo();
 };
-$('#tAuto').onclick = async () => {
-  if (auto) { auto = false; teamsInfo(); return; }
-  if (busy || !game) return;
-  auto = true; busy = true; teamsInfo();
-  const g0 = game;
-  await startMix();
-  while (auto && game === g0 && teamPool().length) { await drawTeamGroup(); if (game === g0) teamsInfo(); }
-  auto = false; busy = false;
-  if (game === g0) { teamsInfo(); if (!teamPool().length) teamsDone(); }
+$('#tUndo').onclick = async () => {
+  if (running || !S.hist.length) return;
+  const n = S.hist[S.hist.length - 1];
+  if (!confirm(`${n}번 (${S.team[n]}조) 배정을 취소할까요?`)) return;
+  const t = S.team[n];
+  S.hist.pop(); delete S.team[n]; S.last = n - 1;
+  // 공 되돌리기: 방금 다시 채웠다면 이전 바퀴 상태(그 공만 남은 상태)로
+  S.bag = S.bag.length === S.teams ? [t] : [...S.bag, t];
+  save();
+  busy = true; await game.sync(S.bag); busy = false;
+  buildBoard(); teamsInfo();
+};
+$('#tTeams').onchange = async () => {
+  const v = Math.max(2, Math.min(12, +$('#tTeams').value || 7));
+  if (v === S.teams) return;
+  if (S.hist.length && !confirm('조 수를 바꾸면 조 배정과 발표 순서를 지웁니다. 바꿀까요?')) { $('#tTeams').value = S.teams; return; }
+  S.teams = v; S.team = {}; S.hist = []; S.last = v; S.order = []; S.bag = fullBag(); save(); await go('teams');
 };
 $('#tReset').onclick = async () => {
-  if (busy || !confirm('조 배정을 모두 지우고 처음부터 다시 할까요?')) return;
-  S.team = {}; plan = null; save(); await go('teams');
+  if (running || !confirm('조 배정을 모두 지우고 처음부터 다시 할까요?')) return;
+  S.team = {}; S.hist = []; S.last = S.teams; S.absent = {}; S.bag = fullBag(); save(); await go('teams');
 };
 
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=1');
-  game = await raceView({ teams: S.teams, leaderName: (t) => nameOf(t) });
+  const { raceView } = await import('./race.js?v=2');
+  game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
 }
@@ -268,7 +211,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=1', 'wheelView'], fish: ['./fish.js?v=1', 'fishView'], claw: ['./claw.js?v=1', 'clawView'], lotto: ['./lotto.js?v=1', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=2', 'wheelView'], fish: ['./fish.js?v=3', 'fishView'], claw: ['./claw.js?v=3', 'clawView'], lotto: ['./lotto.js?v=3', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -280,8 +223,11 @@ async function loadWay() {
 }
 document.querySelectorAll('#pWays button').forEach((b) => (b.onclick = async () => {
   if (busy || S.way === b.dataset.w) return;
-  S.way = b.dataset.w; save(); busy = true; hideCall(); await loadWay(); busy = false;
+  S.way = b.dataset.w; save(); busy = true; hideCall(); await loadWay(); busy = false; drawPrizeList();
 }));
+// 한 번에 1명 / 2명 (룰렛은 항상 1명)
+const perNow = () => (S.way === 'wheel' ? 1 : S.per);
+document.querySelectorAll('#pPer button').forEach((b) => (b.onclick = () => { if (busy || S.way === 'wheel') return; S.per = +b.dataset.p; save(); drawPrizeList(); }));
 function drawPrizeList() {
   const l = $('#pList');
   l.innerHTML = S.prizes.map((p, i) => `<li data-i="${i}" class="${i === S.sel ? 'sel' : ''}${p.w.every(Boolean) ? ' done' : ''}"><div class="pn"><em>${String(i + 1).padStart(2, '0')}</em>${esc(p.name)}</div>${p.w.map((n, k) => `<div class="w${n ? ' on' : ''}" data-k="${k}">${n ? labelHTML(n) : `${k + 1}명째`}</div>`).join('')}</li>`).join('');
@@ -299,20 +245,24 @@ function drawPrizeList() {
   }));
   const won = winners().size;
   $('#pLeft').textContent = `${S.prizes.length}개 품목 · 당첨 ${won}/${totalSlots()} · 남은 ${prizePool().length}명`;
+  document.querySelectorAll('#pPer button').forEach((b) => { b.classList.toggle('on', +b.dataset.p === perNow()); b.disabled = S.way === 'wheel' && b.dataset.p === '2'; });
+  $('#pPerNote').textContent = S.way === 'wheel' ? '룰렛은 1명씩' : '';
   const cur = S.prizes[S.sel];
   $('#pGo').disabled = !cur || cur.w.every(Boolean) || !prizePool().length;
-  $('#pGo').textContent = cur && !cur.w.every(Boolean) ? `${cur.name} 뽑기` : '경품을 고르세요';
+  const left = cur ? cur.w.filter((x) => !x).length : 0;
+  $('#pGo').textContent = left ? `${cur.name} ${Math.min(perNow(), left)}명 뽑기` : '경품을 고르세요';
 }
 $('#pGo').onclick = async () => {
   if (busy || !game) return;
-  const p = S.prizes[S.sel]; const k = p.w.indexOf(null); if (k < 0) return;
-  const pool = prizePool(); if (!pool.length) return;
+  const p = S.prizes[S.sel]; const empty = p.w.map((n, k) => (n ? -1 : k)).filter((k) => k >= 0); if (!empty.length) return;
+  const pool = shuffle(prizePool()); if (!pool.length) return;
   busy = true; $('#pGo').disabled = true; hideCall();
-  const n = pick(pool);
-  await game.play(n);
-  p.w[k] = n; save();
+  const cnt = Math.min(perNow(), empty.length, pool.length);
+  const ns = pool.slice(0, cnt);
+  await game.play(ns);
+  ns.forEach((n, i) => (p.w[empty[i]] = n)); save();
   snd.fanfare(); confetti();
-  call(`${p.name} 당첨`, nameOf(n) || `${n}번`, nameOf(n) ? `${n}번` : '', {});
+  call(`${p.name} 당첨`, ns.map((n) => `${n}번`).join('<i class="dot">·</i>'), '', {});
   if (p.w.every(Boolean)) { const nx = S.prizes.findIndex((q) => !q.w.every(Boolean)); if (nx >= 0) S.sel = nx; save(); }
   busy = false; drawPrizeList();
 };
@@ -382,5 +332,5 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !busy && screen === 'home') location.reload(); });
 }
 // 시험용
-window.__app = { S, go, save, present, teamPool, prizePool, get game() { return game; } };
+window.__app = { S, go, save, present, prizePool, enter, get game() { return game; } };
 go(location.hash.slice(1) || 'home');
