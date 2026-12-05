@@ -44,12 +44,17 @@ h1 .fw { font-family: var(--serif); font-style: italic; font-size: clamp(56px, 1
 .rule { display: flex; align-items: center; gap: 14px; color: var(--gold2); margin: 26px 0 30px; }
 .rule i { width: 160px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .rule i:last-child { transform: scaleX(-1); }
-.menu { display: grid; grid-template-columns: repeat(3, minmax(200px, 270px)); gap: 20px; }
-.menu button { text-align: left; background: linear-gradient(160deg, rgba(23,48,122,.85), rgba(8,18,56,.9)); border: 1.5px solid rgba(217,169,63,.55); border-radius: 14px; padding: 18px 18px 16px; color: #fff; display: flex; flex-direction: column; gap: 6px; transition: transform .15s, border-color .15s, box-shadow .15s; }
-.menu button:hover { transform: translateY(-4px); border-color: var(--gold2); box-shadow: 0 10px 30px rgba(246,212,122,.18); }
-.menu em { font-style: normal; font-family: var(--serif); color: var(--gold2); font-size: 22px; }
-.menu strong { font-size: 26px; }
-.menu small { color: #b9c5ee; font-size: 14px; }
+.menu { display: flex; gap: 46px; justify-content: center; }
+.menu button { --d: 232px; position: relative; width: var(--d); height: var(--d); border-radius: 50%; text-align: center; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 26px;
+  background: radial-gradient(circle at 50% 28%, #22407f 0%, #12275f 45%, #071238 100%);
+  border: 2px solid #d9a93f;
+  box-shadow: 0 0 0 7px rgba(7,18,56,.9), 0 0 0 8.5px rgba(246,212,122,.55), inset 0 2px 0 rgba(255,243,196,.25), inset 0 -18px 40px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45);
+  transition: transform .2s, box-shadow .2s; }
+.menu button::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; border: 1px solid rgba(246,212,122,.35); pointer-events: none; }
+.menu button::after { content: '✦'; position: absolute; top: 22px; left: 50%; transform: translateX(-50%); color: var(--gold2); font-size: 13px; opacity: .85; }
+.menu button:hover { transform: translateY(-5px) scale(1.03); box-shadow: 0 0 0 7px rgba(7,18,56,.9), 0 0 0 8.5px var(--gold2), inset 0 2px 0 rgba(255,243,196,.35), inset 0 -18px 40px rgba(0,0,0,.3), 0 0 46px rgba(246,212,122,.35), 0 22px 44px rgba(0,0,0,.5); }
+.menu strong { font-size: 30px; letter-spacing: .04em; background: linear-gradient(180deg, #fff8dc 0%, #f6d47a 55%, #c8952e 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.menu small { color: #b9c5ee; font-size: 14px; line-height: 1.4; padding-top: 10px; border-top: 1px solid rgba(246,212,122,.3); }
 
 /* 명단 */
 #roster { background: linear-gradient(180deg, #0b1a4a, #050b24); padding: 70px 34px 24px; overflow: auto; }
@@ -184,8 +189,8 @@ body.prizeMode #call { left: 36.5vw; top: 74%; }
   #rotate small { color: #b9c5ee; font-size: 15px; }
 }
 @media (max-height: 520px) {
-  .menu { grid-template-columns: repeat(3, minmax(140px, 210px)); gap: 10px; }
-  .menu button { padding: 10px 12px; } .menu strong { font-size: 19px; } .menu small { font-size: 11px; }
+  .menu { gap: 26px; }
+  .menu button { --d: 158px; padding: 0 16px; gap: 6px; } .menu button::after { top: 13px; font-size: 10px; } .menu strong { font-size: 21px; } .menu small { font-size: 11px; padding-top: 6px; }
   .rule { margin: 10px 0 14px; } .kick { font-size: 13px; } .crown { width: 46px; }
   #bar { padding: 6px 10px; } #bar button { padding: 4px 10px; font-size: 13px; } #barTitle { font-size: 18px; }
   button.gold, button.ghost { padding: 7px 14px; font-size: 14px; } button.big { font-size: 18px; padding: 10px; }
