@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>2026 팀GT Farewell Party</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="tags"></div></div>
+
+<header id="bar">
+  <button id="bHome">처음으로</button>
+  <div id="barTitle"></div>
+  <div class="sp"></div>
+  <button id="bSnd">소리 켬</button>
+  <button id="bFull">전체 화면</button>
+</header>
+
+<!-- 처음 화면 -->
+<section id="home" class="screen">
+  <div class="homeIn">
+    <div class="crown"><svg viewBox="0 0 64 40"><path d="M4 34 L8 10 L20 22 L32 4 L44 22 L56 10 L60 34 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 37 H58" stroke="currentColor" stroke-width="2.4"/></svg></div>
+    <div class="kick">AMWAY TEAM GT · 2026</div>
+    <h1><span class="y">2026 팀GT</span><span class="fw">Farewell Party</span></h1>
+    <div class="rule"><i></i><b>✦</b><i></i></div>
+    <nav class="menu">
+      <button data-go="roster"><em>01</em><strong>명단 입력</strong><small id="mRoster">손등 번호 · 이름</small></button>
+      <button data-go="teams"><em>02</em><strong>조 배정</strong><small id="mTeams">로터리 추첨기</small></button>
+      <button data-go="order"><em>03</em><strong>발표 순서</strong><small id="mOrder">7개 조 자동차 레이스</small></button>
+      <button data-go="prize"><em>04</em><strong>경품 추첨</strong><small id="mPrize">룰렛 · 낚시 · 인형 뽑기 · 추첨기</small></button>
+    </nav>
+  </div>
+</section>
+
+<!-- 명단 입력 -->
+<section id="roster" class="screen">
+  <div class="rTop">
+    <h2>명단 입력</h2>
+    <label>마지막 번호 <input id="rLast" type="number" min="8" max="120"></label>
+    <label>조 수 <input id="rTeams" type="number" min="2" max="12"></label>
+    <div class="rCount" id="rCount"></div>
+    <div class="sp"></div>
+    <button id="rPaste" class="ghost">한꺼번에 붙여넣기</button>
+    <button id="rClear" class="ghost">명단 지우기</button>
+  </div>
+  <p class="rHelp">이름을 쓰고 <b>Enter</b>를 누르면 다음 번호로 넘어갑니다. 오지 않은 번호는 <b>불참</b>을 누르세요. 이름이 없어도 번호로 추첨됩니다.</p>
+  <div id="rGrid"></div>
+  <dialog id="pasteDlg">
+    <h3>한꺼번에 붙여넣기</h3>
+    <p>한 줄에 한 명씩 <b>번호 이름</b> 형식으로 붙여넣으세요. 예) <code>8 홍길동</code></p>
+    <textarea id="pasteTxt" rows="12"></textarea>
+    <div class="dlgBtns"><button id="pasteOk">넣기</button><button id="pasteNo" class="ghost">닫기</button></div>
+  </dialog>
+</section>
+
+<!-- 조 배정 -->
+<section id="teams" class="screen game">
+  <div id="tBoard"></div>
+  <div class="ctl">
+    <button id="tMix" class="ghost">섞기</button>
+    <button id="tOne" class="gold">한 개 뽑기</button>
+    <button id="tAuto" class="gold">끝까지 자동</button>
+    <label class="chk"><input id="tFast" type="checkbox"> 빠르게</label>
+    <span id="tLeft" class="info"></span>
+    <button id="tReset" class="ghost">처음부터 다시</button>
+  </div>
+</section>
+
+<!-- 발표 순서 -->
+<section id="order" class="screen game">
+  <div id="oBoard"></div>
+  <div class="ctl">
+    <button id="oGo" class="gold">레이스 시작</button>
+    <button id="oReset" class="ghost">기록 지우기</button>
+  </div>
+</section>
+
+<!-- 경품 추첨 -->
+<section id="prize" class="screen game">
+  <aside id="pPanel">
+    <h3>경품 <small id="pLeft"></small></h3>
+    <ol id="pList"></ol>
+    <div class="pWay">
+      <div class="lbl">추첨 방법</div>
+      <div id="pWays">
+        <button data-w="wheel">룰렛</button><button data-w="fish">낚시</button>
+        <button data-w="claw">인형 뽑기</button><button data-w="lotto">추첨기</button>
+      </div>
+    </div>
+    <button id="pGo" class="gold big">뽑기</button>
+    <button id="pReset" class="ghost">경품 기록 지우기</button>
+  </aside>
+</section>
+
+<div id="call"></div>
+<canvas id="confetti"></canvas>
+<div id="loading">불러오는 중…</div>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
