@@ -375,7 +375,12 @@ $('#peOk').onclick = async () => {
   save(); $('#prizeDlg').close(); hideCall(); drawPrizeList(); await loadWay();
 };
 
-if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  // 새 버전이 깔리면 한 번 새로 고침 (진행 중이 아닐 때만)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !busy && screen === 'home') location.reload(); });
+}
 // 시험용
 window.__app = { S, go, save, present, teamPool, prizePool, get game() { return game; } };
 go(location.hash.slice(1) || 'home');
