@@ -1,6 +1,6 @@
 // 경품: 연못 낚시 — 번호 달린 비단잉어 중 한 마리가 낚임
-import { THREE, baseScene, goldMat, canvasTex, anim, ease, wait, rnd, pick, FONT } from './stage.js?v=17';
-import { snd } from './sound.js?v=17';
+import { THREE, baseScene, goldMat, canvasTex, anim, ease, wait, rnd, pick, FONT } from './stage.js?v=18';
+import { snd } from './sound.js?v=18';
 
 const PR = 6.2; // 연못 반지름
 

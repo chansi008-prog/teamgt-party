@@ -32,7 +32,7 @@ function tone(f, t0, dur, { type = 'sine', vol = 0.3, f2 = null, a = 0.005, out 
   o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 let noiseBuf = null;
-function noise(t0, dur, { vol = 0.3, type = 'bandpass', f = 1200, q = 1, f2 = null, a = 0.01 } = {}) {
+function noise(t0, dur, { vol = 0.3, type = 'bandpass', f = 1200, q = 1, f2 = null, a = 0.01, out = master } = {}) {
   const c = ac();
   if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
@@ -40,7 +40,7 @@ function noise(t0, dur, { vol = 0.3, type = 'bandpass', f = 1200, q = 1, f2 = nu
   if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + a);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  s.connect(fl); fl.connect(g); g.connect(master); s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
+  s.connect(fl); fl.connect(g); g.connect(out); s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
 }
 const now = () => ac().currentTime;
 
@@ -117,6 +117,65 @@ export function engine() {
   return {
     set(v) { const t = c.currentTime; os.forEach((o, i) => o.frequency.setTargetAtTime(45 + v * 140 + i * 4, t, 0.1)); g.gain.setTargetAtTime(0.05 + v * 0.05, t, 0.1); },
     stop() { const t = c.currentTime; g.gain.setTargetAtTime(0.0001, t, 0.3); setTimeout(() => os.forEach((o) => o.stop()), 1500); },
+  };
+}
+
+/* ---------- 레이스 음악 (180 BPM, 계속 반복) ---------- */
+// 킥·스네어·하이햇 + 8분 베이스 + 16분 아르페지오 + 금관 멜로디. Am → F → C → G 4마디 반복
+export function raceMusic(bpm = 180) {
+  const c = ac(), bus = c.createGain(); bus.gain.value = 0.9; bus.connect(master);
+  const arpLP = c.createBiquadFilter(); arpLP.type = 'lowpass'; arpLP.frequency.value = 1800; arpLP.Q.value = 4; arpLP.connect(bus);
+  const bassLP = c.createBiquadFilter(); bassLP.type = 'lowpass'; bassLP.frequency.value = 700; bassLP.Q.value = 3; bassLP.connect(bus);
+  const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const s16 = 60 / bpm / 4;
+  const BASS = [45, 41, 48, 43];                       // A2 F2 C3 G2
+  const ARP = [[69, 72, 76], [65, 69, 72], [67, 72, 76], [67, 71, 74]];
+  const MEL = [
+    [[0, 76, 2], [2, 76, 1], [3, 74, 1], [4, 76, 2], [6, 81, 2]],
+    [[0, 79, 1], [1, 77, 1], [2, 76, 2], [4, 72, 2], [6, 77, 2]],
+    [[0, 76, 2], [2, 79, 2], [4, 84, 3], [7, 83, 1]],
+    [[0, 81, 2], [2, 79, 2], [4, 74, 2], [6, 71, 2]],
+  ];
+  const lead = (f, t0, dur) => {
+    const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 1.5;
+    fl.frequency.setValueAtTime(f * 2, t0); fl.frequency.exponentialRampToValueAtTime(f * 6, t0 + 0.04); fl.frequency.exponentialRampToValueAtTime(f * 3, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.055, t0 + 0.015);
+    g.gain.setValueAtTime(0.045, t0 + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.06);
+    fl.connect(g); g.connect(bus);
+    for (const d of [-8, 0, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fl); o.start(t0); o.stop(t0 + dur + 0.1); }
+  };
+  const kick = (t) => { tone(150, t, 0.16, { f2: 42, vol: 0.75, out: bus }); noise(t, 0.02, { f: 3000, vol: 0.12, out: bus }); };
+  const snr = (t, v = 0.32) => { noise(t, 0.15, { f: 2000, q: 0.6, vol: v, out: bus }); tone(200, t, 0.08, { type: 'triangle', vol: v * 0.6, f2: 130, out: bus }); };
+  const hat = (t, v) => noise(t, 0.035, { type: 'highpass', f: 8000, vol: v, out: bus });
+  const crash = (t) => noise(t, 1.2, { type: 'highpass', f: 5000, vol: 0.16, out: bus });
+
+  let step = 0, next = c.currentTime + 0.05, on = true;
+  function play(i, t) {
+    const bar = Math.floor(i / 16) % 4, k = i % 16, beat = k % 4 === 0;
+    const phrase = Math.floor(i / 16) % 4 === 3;          // 4마디째 끝에 드럼 필
+    // 드럼
+    if (beat) kick(t);
+    if (k === 4 || k === 12) snr(t);
+    if (phrase && k >= 12) { if (k > 12) snr(t, 0.18 + (k - 12) * 0.05); }
+    else if (k === 14 && bar % 2) kick(t);
+    hat(t, k % 2 ? 0.035 : 0.07);
+    if (i % 64 === 0) crash(t);
+    // 베이스: 8분음 옥타브 펌핑
+    if (k % 2 === 0) { const m = BASS[bar] + (k % 4 === 2 ? 12 : 0); tone(mf(m), t, s16 * 1.7, { type: 'sawtooth', vol: 0.16, a: 0.004, out: bassLP }); }
+    // 아르페지오 16분음
+    const ch = ARP[bar], pat = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 2, 3, 2, 1][k];
+    tone(mf(pat === 3 ? ch[0] + 12 : ch[pat]), t, s16 * 0.9, { type: 'square', vol: 0.045, a: 0.003, out: arpLP });
+    // 멜로디 (8분음 단위)
+    if (k % 2 === 0) for (const [sl, m, len] of MEL[bar]) if (sl === k / 2) lead(mf(m), t, len * s16 * 2 * 0.92);
+  }
+  function sched() {
+    if (!on) return;
+    while (next < c.currentTime + 0.35) { play(step, next); step++; next += s16; }
+  }
+  sched(); const iv = setInterval(sched, 40);
+  return {
+    set(v) { arpLP.frequency.setTargetAtTime(1400 + v * 3200, c.currentTime, 0.2); },
+    stop() { on = false; clearInterval(iv); const t = c.currentTime; bus.gain.setTargetAtTime(0.0001, t + 0.2, 0.4); setTimeout(() => bus.disconnect(), 3000); },
   };
 }
 
