@@ -1,7 +1,7 @@
 // 인터넷이 끊겨도 돌아가도록 모든 파일을 미리 저장
-const VERSION = 'tgt-v1.3';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=3', 'js/app.js?v=5', 'js/stage.js', 'js/sound.js', 'js/fx.js',
-  'js/lotto.js?v=3', 'js/race.js?v=2', 'js/wheel.js?v=2', 'js/fish.js?v=3', 'js/claw.js?v=3',
+const VERSION = 'tgt-v1.4';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=14', 'js/app.js?v=14', 'js/stage.js?v=14', 'js/sound.js?v=14', 'js/fx.js?v=14',
+  'js/lotto.js?v=14', 'js/race.js?v=14', 'js/wheel.js?v=14', 'js/fish.js?v=14', 'js/claw.js?v=14',
   'vendor/three.module.js', 'vendor/addons/GLTFLoader.js', 'vendor/addons/BufferGeometryUtils.js', 'vendor/addons/RoomEnvironment.js',
   'models/car0.glb', 'models/car1.glb', 'models/car2.glb', 'models/car3.glb', 'models/car4.glb'];
 // 새로 받을 때 브라우저 캐시를 거치지 않음 (옛 파일이 섞여 저장되는 것 방지)

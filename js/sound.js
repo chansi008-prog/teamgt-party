@@ -36,6 +36,22 @@ function noise(t0, dur, { vol = 0.3, type = 'bandpass', f = 1200, q = 1, f2 = nu
 }
 const now = () => ac().currentTime;
 
+// 트럼펫 비슷한 금관 소리: 톱니파 3개 + 필터 열림 + 떨림
+function brass(f, t0, dur, vol = 0.08) {
+  const c = ac(), g = c.createGain(), fl = c.createBiquadFilter();
+  fl.type = 'lowpass'; fl.Q.value = 2;
+  fl.frequency.setValueAtTime(f * 1.5, t0); fl.frequency.exponentialRampToValueAtTime(f * 7, t0 + 0.06); fl.frequency.exponentialRampToValueAtTime(f * 3.5, t0 + Math.min(dur, 0.4));
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+  g.gain.setValueAtTime(vol * 0.8, t0 + Math.max(0.05, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+  fl.connect(g); g.connect(master);
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(dur > 0.5 ? f * 0.012 : 0, t0 + 0.35);
+  lfo.connect(lg); lfo.start(t0); lfo.stop(t0 + dur + 0.2);
+  for (const d of [-6, 0, 7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; lg.connect(o.frequency); o.connect(fl); o.start(t0); o.stop(t0 + dur + 0.2); }
+}
+function snare(t0, vol = 0.3) { noise(t0, 0.14, { f: 2200, q: 0.7, vol }); tone(190, t0, 0.08, { type: 'triangle', vol: vol * 0.6, f2: 120 }); }
+function timp(t0, f = 65, vol = 0.45) { tone(f, t0, 1.0, { vol, f2: f * 0.92 }); tone(f * 1.5, t0, 0.6, { vol: vol * 0.3 }); noise(t0, 0.06, { type: 'lowpass', f: 400, vol: vol * 0.5 }); }
+function clap(t0, vol = 0.12) { for (let k = 0; k < 3; k++) noise(t0 + k * 0.008, 0.05, { f: 1400 + Math.random() * 900, q: 1.4, vol }); }
+
 export const snd = {
   tick(v = 0.18) { const t = now(); tone(2400, t, 0.03, { type: 'square', vol: v * 0.5 }); tone(1200, t, 0.04, { vol: v }); },
   pop() { const t = now(); tone(500, t, 0.12, { f2: 1100, vol: 0.35, type: 'triangle' }); noise(t, 0.06, { f: 3000, vol: 0.15 }); },
@@ -61,6 +77,26 @@ export const snd = {
     [1047, 1319, 1568].forEach((f) => tone(f, t + 0.46, 1.4, { type: 'sawtooth', vol: 0.06, a: 0.02 }));
     tone(262, t + 0.46, 1.4, { type: 'triangle', vol: 0.18 });
     noise(t + 0.46, 1.6, { type: 'highpass', f: 6000, vol: 0.12, a: 0.005 }); // 심벌
+  },
+  // 경품 당첨: 빠바바 빰~ 빠바 빠아아암! + 북·심벌 + 박수·환호
+  celebrate() {
+    const t = now(), b = 0.13; // 셋잇단 한 음 길이
+    const G4 = 392, C5 = 523, E5 = 659, G5 = 784, C6 = 1047, E4 = 330, G3 = 196, C4 = 262;
+    // 빠바바 빰~
+    [[G4, 0], [G4, b], [G4, 2 * b], [C5, 3 * b, 0.42]].forEach(([f, x, d = b * 0.85]) => { brass(f, t + x, d); brass(f / 2, t + x, d, 0.05); snare(t + x, 0.16); });
+    // 빠바 빠아아암!
+    const t2 = t + 3 * b + 0.48;
+    brass(G4, t2, b * 0.85); brass(C5, t2 + b, b * 0.85); snare(t2, 0.2); snare(t2 + b, 0.22);
+    const t3 = t2 + 2 * b;
+    for (const f of [C5, E5, G5, C6]) brass(f, t3, 1.7, 0.06);
+    for (const f of [C4, E4, G3]) brass(f, t3, 1.7, 0.05);
+    timp(t + 3 * b, 98); timp(t3, 65, 0.55);
+    noise(t3, 2.2, { type: 'highpass', f: 5000, vol: 0.18, a: 0.005 }); // 심벌
+    for (let k = 0; k < 10; k++) noise(t3 - 0.5 + k * 0.05, 0.06, { f: 900, q: 0.6, vol: 0.06 + k * 0.02 }); // 북 굴림
+    // 박수·환호
+    const t4 = t3 + 0.5;
+    for (let k = 0; k < 70; k++) clap(t4 + Math.random() * 3.2 * (1 - Math.random() * 0.3), 0.05 + Math.random() * 0.07);
+    noise(t4, 3.4, { f: 1100, q: 0.5, vol: 0.14, a: 0.4 }); noise(t4, 3.2, { f: 2500, q: 0.8, vol: 0.07, a: 0.5 });
   },
   cheer(d = 2.5) { const t = now(); noise(t, d, { f: 1100, q: 0.5, vol: 0.22, a: 0.3 }); noise(t, d, { f: 2400, q: 0.8, vol: 0.12, a: 0.4 }); },
 };

@@ -1,7 +1,7 @@
 // 발표 순서: 조별 자동차 레이스 (들어온 순서 = 발표 순서)
-import { THREE, baseScene, goldMat, canvasTex, plateTex, anim, ease, wait, rnd, toScreen, FONT, SERIF } from './stage.js';
+import { THREE, baseScene, goldMat, canvasTex, plateTex, anim, ease, wait, rnd, toScreen, FONT, SERIF } from './stage.js?v=14';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
-import { snd, engine } from './sound.js';
+import { snd, engine } from './sound.js?v=14';
 
 export const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#ffd21a', '#f4f4f4', '#7b5230', '#8fd14f', '#3a3f4a'];
 const L = 300;       // 직선 길이 (m)

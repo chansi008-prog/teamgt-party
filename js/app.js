@@ -1,7 +1,7 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js';
-import { snd, unlock, soundOn, setSound } from './sound.js';
-import { call, hideCall, confetti } from './fx.js';
+import { setView, shuffle, pick, wait } from './stage.js?v=14';
+import { snd, unlock, soundOn, setSound } from './sound.js?v=14';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=14';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -68,7 +68,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=3');
+  const { lottoView } = await import('./lotto.js?v=14');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: S.bag });
   setView(game); loading(false);
   queue.length = 0;
@@ -162,7 +162,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=2');
+  const { raceView } = await import('./race.js?v=14');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -211,7 +211,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=2', 'wheelView'], fish: ['./fish.js?v=3', 'fishView'], claw: ['./claw.js?v=3', 'clawView'], lotto: ['./lotto.js?v=3', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=14', 'wheelView'], fish: ['./fish.js?v=14', 'fishView'], claw: ['./claw.js?v=14', 'clawView'], lotto: ['./lotto.js?v=14', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -261,8 +261,9 @@ $('#pGo').onclick = async () => {
   const ns = pool.slice(0, cnt);
   await game.play(ns);
   ns.forEach((n, i) => (p.w[empty[i]] = n)); save();
-  snd.fanfare(); confetti();
-  call(`${p.name} 당첨`, ns.map((n) => `${n}번`).join('<i class="dot">·</i>'), '', {});
+  snd.celebrate(); confetti(260); fireworks(7, { left: 0, right: 0.73 });
+  setTimeout(() => fireworks(5, { left: 0, right: 0.73 }), 1300);
+  call(`${p.name} 당첨`, ns.map((n) => `${n}번`).join('<i class="dot">·</i>'), '', { win: true });
   if (p.w.every(Boolean)) { const nx = S.prizes.findIndex((q) => !q.w.every(Boolean)); if (nx >= 0) S.sel = nx; save(); }
   busy = false; drawPrizeList();
 };
