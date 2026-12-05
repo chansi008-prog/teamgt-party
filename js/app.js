@@ -321,7 +321,7 @@ $('#pReset').onclick = async () => {
 };
 document.getElementById('call').onclick = hideCall;
 
-if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 시험용
 window.__app = { S, go, save, present, teamPool, prizePool, get game() { return game; } };
 go(location.hash.slice(1) || 'home');

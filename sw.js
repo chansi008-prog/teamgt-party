@@ -1,6 +1,6 @@
 // 인터넷이 끊겨도 돌아가도록 모든 파일을 미리 저장
 const VERSION = 'tgt-v1.0';
-const FILES = ['./', 'index.html', 'style.css?v=1', 'js/app.js?v=1', 'js/stage.js', 'js/sound.js', 'js/fx.js',
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=1', 'js/app.js?v=1', 'js/stage.js', 'js/sound.js', 'js/fx.js',
   'js/lotto.js?v=1', 'js/race.js?v=1', 'js/wheel.js?v=1', 'js/fish.js?v=1', 'js/claw.js?v=1',
   'vendor/three.module.js', 'vendor/addons/GLTFLoader.js', 'vendor/addons/BufferGeometryUtils.js', 'vendor/addons/RoomEnvironment.js',
   'models/car0.glb', 'models/car1.glb', 'models/car2.glb', 'models/car3.glb', 'models/car4.glb'];
