@@ -1,7 +1,7 @@
 // 발표 순서: 조별 자동차 레이스 (들어온 순서 = 발표 순서)
 import { THREE, baseScene, goldMat, canvasTex, plateTex, anim, ease, wait, rnd, toScreen, FONT, SERIF } from './stage.js?v=18';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
-import { snd, raceMusic } from './sound.js?v=18';
+import { snd, raceMusic, signal } from './sound.js?v=18';
 
 export const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#ffd21a', '#f4f4f4', '#7b5230', '#8fd14f', '#3a3f4a'];
 const L = 300;       // 직선 길이 (m)
@@ -241,11 +241,11 @@ export async function raceView({ teams = 7 }) {
       mode = 'count';
       startLights.forEach((b) => b.material.color.set('#331010'));
       const cd = document.createElement('div'); cd.className = 'cdown';
-      for (let i = 0; i < 5; i++) { startLights[i].material.color.set('#ff2a1a'); snd.beep(false); await wait(0.6); }
+      for (let i = 0; i < 5; i++) { startLights[i].material.color.set('#ff2a1a'); signal('game', i); await wait(0.6); }
       await wait(rnd(0.3, 0.8));
-      startLights.forEach((b) => b.material.color.set('#2bff6a')); snd.beep(true);
+      startLights.forEach((b) => b.material.color.set('#2bff6a')); signal('game', 5);
       cd.textContent = 'GO!'; document.getElementById('tags').appendChild(cd); setTimeout(() => cd.remove(), 900);
-      eng = raceMusic(180); clock = 0; mode = 'race';
+      eng = raceMusic(180, 'riff'); clock = 0; mode = 'race';
       await wait(order.length ? cars[order[order.length - 1] - 1].T + 0.2 : 0);
       cheer = 1; snd.cheer(3);
       mode = 'end';

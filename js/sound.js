@@ -71,7 +71,8 @@ export const snd = {
   reel(d = 1) { const t = now(); for (let i = 0; i < d * 18; i++) tone(1800, t + i / 18, 0.02, { type: 'square', vol: 0.05 }); },
   motor(d = 1, f = 90) { const t = now(); tone(f, t, d, { type: 'sawtooth', vol: 0.05, a: 0.05 }); tone(f * 2.01, t, d, { type: 'square', vol: 0.02, a: 0.05 }); },
   clank() { const t = now(); tone(320, t, 0.25, { type: 'square', vol: 0.08 }); tone(470, t, 0.2, { type: 'triangle', vol: 0.12 }); noise(t, 0.08, { f: 2500, vol: 0.2 }); },
-  beep(hi = false) { const t = now(); tone(hi ? 1320 : 660, t, hi ? 0.6 : 0.25, { type: 'square', vol: 0.12 }); },
+  // 출발 신호: 낮고 둥근 소리 (빨간불 G3, 초록불 한 옥타브 위)
+  beep(hi = false) { const t = now(), f = hi ? 392 : 196, d = hi ? 0.7 : 0.32; tone(f, t, d, { vol: 0.32, a: 0.01 }); tone(f * 2, t, d * 0.8, { type: 'triangle', vol: 0.07, a: 0.01 }); },
   chime() { const t = now(); [1568, 2093, 2637].forEach((f, i) => tone(f, t + i * 0.07, 0.6, { vol: 0.12, type: 'triangle' })); },
   // 북 치는 소리 (d초 동안 점점 빠르게) — 멈춤 함수 반환
   drumroll(d = 3) {
@@ -120,62 +121,165 @@ export function engine() {
   };
 }
 
-/* ---------- 레이스 음악 (180 BPM, 계속 반복) ---------- */
-// 킥·스네어·하이햇 + 8분 베이스 + 16분 아르페지오 + 금관 멜로디. Am → F → C → G 4마디 반복
-export function raceMusic(bpm = 180) {
-  const c = ac(), bus = c.createGain(); bus.gain.value = 0.9; bus.connect(master);
-  const arpLP = c.createBiquadFilter(); arpLP.type = 'lowpass'; arpLP.frequency.value = 1800; arpLP.Q.value = 4; arpLP.connect(bus);
-  const bassLP = c.createBiquadFilter(); bassLP.type = 'lowpass'; bassLP.frequency.value = 700; bassLP.Q.value = 3; bassLP.connect(bus);
-  const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const s16 = 60 / bpm / 4;
-  const BASS = [45, 41, 48, 43];                       // A2 F2 C3 G2
-  const ARP = [[69, 72, 76], [65, 69, 72], [67, 72, 76], [67, 71, 74]];
-  const MEL = [
-    [[0, 76, 2], [2, 76, 1], [3, 74, 1], [4, 76, 2], [6, 81, 2]],
-    [[0, 79, 1], [1, 77, 1], [2, 76, 2], [4, 72, 2], [6, 77, 2]],
-    [[0, 76, 2], [2, 79, 2], [4, 84, 3], [7, 83, 1]],
-    [[0, 81, 2], [2, 79, 2], [4, 74, 2], [6, 71, 2]],
-  ];
-  const lead = (f, t0, dur) => {
-    const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 1.5;
-    fl.frequency.setValueAtTime(f * 2, t0); fl.frequency.exponentialRampToValueAtTime(f * 6, t0 + 0.04); fl.frequency.exponentialRampToValueAtTime(f * 3, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.055, t0 + 0.015);
-    g.gain.setValueAtTime(0.045, t0 + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.06);
-    fl.connect(g); g.connect(bus);
-    for (const d of [-8, 0, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fl); o.start(t0); o.stop(t0 + dur + 0.1); }
-  };
-  const kick = (t) => { tone(150, t, 0.16, { f2: 42, vol: 0.75, out: bus }); noise(t, 0.02, { f: 3000, vol: 0.12, out: bus }); };
-  const snr = (t, v = 0.32) => { noise(t, 0.15, { f: 2000, q: 0.6, vol: v, out: bus }); tone(200, t, 0.08, { type: 'triangle', vol: v * 0.6, f2: 130, out: bus }); };
-  const hat = (t, v) => noise(t, 0.035, { type: 'highpass', f: 8000, vol: v, out: bus });
-  const crash = (t) => noise(t, 1.2, { type: 'highpass', f: 5000, vol: 0.16, out: bus });
+/* ---------- 레이스 악기 (현악·호른·북·기타) ---------- */
+const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function strV(f, t0, dur, vol, att = 0.012, out = master) {
+  const c = ac(), g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + att);
+  g.gain.setValueAtTime(vol, t0 + Math.max(att, dur * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08); g.connect(out);
+  for (const d of [-12, -4, 5, 13]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(g); o.start(t0); o.stop(t0 + dur + 0.12); }
+}
+function hornV(f, t0, dur, vol, out = master, bright = 3.2) {
+  const c = ac(), g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.9;
+  fl.frequency.setValueAtTime(f * 1.2, t0); fl.frequency.linearRampToValueAtTime(f * bright, t0 + 0.08);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.04);
+  g.gain.setValueAtTime(vol * 0.85, t0 + dur * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12);
+  fl.connect(g); g.connect(out);
+  for (const d of [-7, 0, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fl); o.start(t0); o.stop(t0 + dur + 0.2); }
+}
+function taikoV(t, vol, f = 68, out = master) {
+  tone(f, t, 0.9, { f2: f * 0.62, vol, out }); tone(f * 1.52, t, 0.25, { type: 'triangle', vol: vol * 0.3, f2: f, out });
+  noise(t, 0.12, { type: 'lowpass', f: 900, vol: vol * 0.55, out });
+}
+function hall(c, out, wetV = 0.28) {
+  const len = c.sampleRate * 2.2, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4); }
+  const rev = c.createConvolver(); rev.buffer = ir; const wet = c.createGain(); wet.gain.value = wetV;
+  const dry = c.createGain(); dry.connect(out); dry.connect(rev); rev.connect(wet); wet.connect(out); return dry;
+}
 
+/* ---------- 출발 신호 (빨간불 i=0~4, 초록불 i=5) ---------- */
+export function signal(style = 'game', i = 0) {
+  const c = ac(), t = c.currentTime + 0.01, go = i >= 5;
+  if (style === 'game') {            // 게임식: 중간 높이 맑은 '뽁'
+    const f = go ? 1046.5 : 523.25, d = go ? 0.75 : 0.2;
+    tone(f, t, d, { vol: 0.55, a: 0.004 }); tone(f * 2, t, d * 0.5, { vol: 0.1, a: 0.004 }); tone(f / 2, t, d * 0.6, { type: 'triangle', vol: 0.16, a: 0.004 });
+  } else if (style === 'engine') {   // 엔진 부릉: 불마다 점점 세게, 초록불에 굉음
+    const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = go ? 1400 : 700 + i * 80; lp.connect(g); g.connect(master);
+    const peak = go ? 0.2 : 0.09 + i * 0.02, d = go ? 1.6 : 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.05); g.gain.setValueAtTime(peak, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    for (const [k, ty] of [[1, 'sawtooth'], [1.01, 'sawtooth'], [2, 'square']]) {
+      const o = c.createOscillator(); o.type = ty; const f0 = 48 * k, f1 = (go ? 190 : 95 + i * 10) * k;
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + (go ? 0.7 : 0.22)); if (!go) o.frequency.exponentialRampToValueAtTime(f0 * 1.3, t + d);
+      o.connect(lp); o.start(t); o.stop(t + d + 0.05);
+    }
+    if (go) { noise(t, 0.6, { f: 2600, q: 6, vol: 0.12 }); noise(t, 1.2, { type: 'lowpass', f: 600, f2: 2500, vol: 0.2, a: 0.3 }); }
+  } else {                           // 북 + 긴장: 불마다 북이 한 음씩 올라가고, 초록불에 오케스트라 '쾅'
+    if (!go) { taikoV(t, 0.55 + i * 0.07, 58 + i * 5); strV(mf(38 + [0, 1, 3, 5, 6][i]), t, 0.55, 0.045, 0.02); strV(mf(50 + [0, 1, 3, 5, 6][i]), t, 0.5, 0.03, 0.02); }
+    else {
+      taikoV(t, 1, 55); taikoV(t + 0.02, 0.6, 82); noise(t, 2, { type: 'highpass', f: 4500, vol: 0.16 });
+      [50, 57, 62, 66, 69, 74].forEach((m) => hornV(mf(m), t, 1.3, 0.05)); strV(mf(38), t, 1.4, 0.07, 0.01);
+    }
+  }
+}
+
+/* ---------- 레이스 음악 (180 BPM 반복) ---------- */
+// style 'chase' = 영화 추격전 (현악 16분 몰아치기 + 북 + 금관, 4마디마다 반음씩 올라가며 긴장 상승)
+// 록 계열: 'rock' 기본, 'punk' 펑크, 'gallop' 말발굽 질주, 'anthem' 리드 기타 멜로디, 'riff' 한 줄 리프
+export function raceMusic(bpm = 180, style = 'chase') {
+  const c = ac(), bus = c.createGain(); bus.gain.value = 1; bus.connect(master);
+  const dry = hall(c, bus, style === 'chase' ? 0.26 : 0.12);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.6; lp.connect(dry);
+  const s16 = 60 / bpm / 4;
+  const snare = (t, v = 0.3) => { noise(t, 0.16, { f: 1900, q: 0.6, vol: v, out: dry }); tone(185, t, 0.1, { type: 'triangle', vol: v * 0.7, f2: 140, out: dry }); };
+  const kick = (t, v = 0.8) => { tone(130, t, 0.22, { f2: 45, vol: v, out: dry }); noise(t, 0.015, { f: 2500, vol: 0.1, out: dry }); };
+  const hat = (t, v) => noise(t, 0.04, { type: 'highpass', f: 7500, vol: v, out: dry });
+  const crash = (t) => noise(t, 1.6, { type: 'highpass', f: 4500, vol: 0.13, out: dry });
+  const riser = (t, d) => { noise(t, d, { type: 'bandpass', f: 500, f2: 5000, q: 1.2, vol: 0.12, a: d * 0.95, out: dry }); };
+  let play;
+  if (style !== 'chase') {
+    // 기타: 합쳐서 찌그러뜨림 (반주용) + 리드 기타용 따로
+    const amp = (drive, cut, vol) => { const gin = c.createGain(), sh = c.createWaveShaper(), cab = c.createBiquadFilter(), gout = c.createGain();
+      const cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * drive); }
+      sh.curve = cv; sh.oversample = '2x'; cab.type = 'lowpass'; cab.frequency.value = cut; gout.gain.value = vol;
+      gin.connect(sh); sh.connect(cab); cab.connect(gout); gout.connect(dry); return gin; };
+    const gin = amp(9, 3400, 0.07), lin = amp(14, 4200, 0.05);
+    // 파워코드 (근음+5도+옥타브), mute = 손바닥으로 눌러 '척척', single = 한 음
+    const pc = (m, t, d, mute, single = false) => { const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = mute ? 700 : 5000; f.connect(g); g.connect(gin);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.004); g.gain.setValueAtTime(0.5, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      for (const [k, dt] of single ? [[0, -5], [0, 5]] : [[0, -6], [7, 4], [12, 0]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m + k); o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + d + 0.02); } };
+    // 리드 기타: 길게 끌면 떨림
+    const lead = (m, t, d) => { const g = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = o2.frequency.value = mf(m); o2.detune.value = 7;
+      lfo.frequency.value = 6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(d > 0.3 ? mf(m) * 0.018 : 0, t + Math.min(d, 0.4)); lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.01); g.gain.setValueAtTime(0.4, t + d * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.05);
+      o.connect(g); o2.connect(g); g.connect(lin); [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + d + 0.1); }); };
+    const bass = (m, t, d, v = 0.09) => tone(mf(m - 12), t, d, { type: 'sawtooth', vol: v, out: lp });
+    if (style === 'rock') {          // Ⓑ 기본 록: 척척 8분 + 마디 끝 코드
+      const ROOT = [40, 40, 36, 38, 40, 40, 43, 45];
+      play = (i, t) => {
+        const bar = Math.floor(i / 16) % 8, k = i % 16, r = ROOT[bar];
+        if (k === 0 || k === 8 || k === 10) kick(t); if (k === 4 || k === 12) snare(t, 0.34);
+        if (bar === 7 && k >= 12) snare(t, 0.2 + (k - 12) * 0.06);
+        if (k % 2 === 0) hat(t, 0.05); if (i % 64 === 0) crash(t);
+        if (k % 2 === 0) { const open = k === 0 || k === 12 || k === 14; pc(r + (k >= 12 ? (k === 12 ? 3 : 5) : 0), t, open ? s16 * 1.8 : s16 * 0.9, !open); bass(r, t, s16 * 1.7); }
+      };
+    } else if (style === 'punk') {   // Ⓒ 펑크: 코드 계속 꽉 채워 치기, 쿵딱 빠르게
+      const ROOT = [40, 40, 36, 36, 43, 43, 38, 38];
+      play = (i, t) => {
+        const bar = Math.floor(i / 16) % 8, k = i % 16, r = ROOT[bar];
+        if (k % 4 === 0) kick(t, 0.7); if (k % 8 === 4) snare(t, 0.36); if (k % 2 === 0) hat(t, 0.07);
+        if (bar % 2 === 1 && k >= 12) snare(t, 0.22 + (k - 12) * 0.04);
+        if (i % 32 === 0) crash(t);
+        if (k % 2 === 0) { pc(r, t, s16 * 1.85, false); bass(r, t, s16 * 1.7, 0.1); }
+      };
+    } else if (style === 'gallop') { // Ⓓ 말발굽 질주: 따다닥 따다닥 + 투베이스
+      const ROOT = [40, 40, 43, 40, 36, 36, 38, 38];
+      play = (i, t) => {
+        const bar = Math.floor(i / 16) % 8, k = i % 16, r = ROOT[bar], g = k % 4 !== 1;
+        if (g) kick(t, 0.6); if (k === 4 || k === 12) snare(t, 0.36); if (k % 2 === 0) hat(t, 0.045);
+        if (i % 32 === 0) crash(t);
+        if (bar === 7 && k >= 8) snare(t, 0.16 + (k - 8) * 0.03);
+        if (k === 0) { pc(r, t, s16 * 1.8, false); bass(r, t, s16 * 1.7); }
+        else if (g) { pc(r, t, s16 * 0.8, true); bass(r, t, s16 * 0.8); }
+      };
+    } else if (style === 'anthem') { // Ⓔ 록 + 리드 기타 멜로디
+      const ROOT = [40, 36, 43, 38];
+      const MEL = [[[0, 71, 4], [4, 74, 4], [8, 76, 6], [14, 74, 2]], [[0, 72, 4], [4, 71, 4], [8, 67, 8]],
+        [[0, 67, 2], [2, 71, 2], [4, 74, 4], [8, 79, 6], [14, 78, 2]], [[0, 76, 8], [8, 74, 4], [12, 78, 4]]];
+      play = (i, t) => {
+        const bar = Math.floor(i / 16) % 4, k = i % 16, r = ROOT[bar];
+        if (k === 0 || k === 8 || k === 10) kick(t); if (k === 4 || k === 12) snare(t, 0.34); if (k % 2 === 0) hat(t, 0.05);
+        if (i % 64 === 0) crash(t);
+        if (k % 2 === 0) { pc(r, t, k === 0 ? s16 * 1.8 : s16 * 0.9, k !== 0); bass(r, t, s16 * 1.7); }
+        if (i >= 32) for (const [sl, m, l] of MEL[bar]) if (sl === k) lead(m, t, l * s16 * 0.95);
+      };
+    } else {                         // Ⓕ 리프: 기타·베이스가 같이 치는 한 줄 리프
+      const RIFF = [[40, 40, 43, 40, 45, 40, 46, 45], [40, 40, 43, 40, 47, 45, 43, 45]];
+      play = (i, t) => {
+        const bar = Math.floor(i / 16) % 4, k = i % 16;
+        if (k === 0 || k === 8 || k === 10) kick(t); if (k === 4 || k === 12) snare(t, 0.34); if (k % 2 === 0) hat(t, 0.055);
+        if (i % 64 === 0) crash(t);
+        if (bar < 3) { if (k % 2 === 0) { const m = RIFF[bar === 1 ? 1 : 0][k / 2]; pc(m + 12, t, s16 * 1.6, false, true); bass(m + 12, t, s16 * 1.6); } }
+        else { if (k === 0 || k === 4 || k === 8) { const m = { 0: 43, 4: 45, 8: 40 }[k]; pc(m, t, s16 * (k === 8 ? 7.5 : 3.6), false); bass(m, t, s16 * 3.5); }
+          if (k >= 12) snare(t, 0.2 + (k - 12) * 0.05); }
+      };
+    }
+  } else {
+    const ROOT = [40, 40, 36, 38];                     // E E C D (4마디), 반복마다 반음씩 올라감
+    play = (i, t) => {
+      const bar = Math.floor(i / 16) % 4, k = i % 16, up = Math.min(5, Math.floor(i / 64)), r = ROOT[bar] + up;
+      // 북·스네어: 3-3-2 엇박 강세
+      if (k === 0) taikoV(t, 0.85, 60, dry); if (k === 6) taikoV(t, 0.55, 74, dry); if (k === 3 || k === 11) taikoV(t, 0.35, 96, dry);
+      if (k === 4 || k === 12) snare(t, 0.22); if (k === 14) taikoV(t, 0.45, 84, dry);
+      if (bar === 3 && k >= 8) snare(t, 0.12 + (k - 8) * 0.03);
+      if (k % 2 === 0) tone(2600, t, 0.025, { type: 'triangle', vol: 0.035, out: dry });   // 째깍째깍 (시계)
+      if (i % 64 === 0) crash(t);
+      if (bar === 3 && k === 0) riser(t, s16 * 16);
+      // 현악 16분 몰아치기 (3-3-2 강세)
+      const acc = k === 0 || k === 3 || k === 6 || k === 8 || k === 11 || k === 14;
+      strV(mf(r + 12 + (k === 14 ? 3 : k === 15 ? 2 : 0)), t, s16 * 0.85, acc ? 0.05 : 0.026, 0.006, lp);
+      if (acc) strV(mf(r), t, s16 * 0.9, 0.05, 0.006, lp);
+      // 금관: 마디 첫 박에 짧게 '빰', 2마디마다 길게 올라가는 선율
+      if (k === 0) [0, 7, 12].forEach((d) => hornV(mf(r + 12 + d), t, s16 * 2.5, 0.04, dry, 4));
+      if (k === 8 && bar % 2 === 1) { const m = r + 24 + (bar === 3 ? 5 : 3); hornV(mf(m), t, s16 * 7, 0.05, dry); hornV(mf(m - 12), t, s16 * 7, 0.035, dry); }
+    };
+  }
   let step = 0, next = c.currentTime + 0.05, on = true;
-  function play(i, t) {
-    const bar = Math.floor(i / 16) % 4, k = i % 16, beat = k % 4 === 0;
-    const phrase = Math.floor(i / 16) % 4 === 3;          // 4마디째 끝에 드럼 필
-    // 드럼
-    if (beat) kick(t);
-    if (k === 4 || k === 12) snr(t);
-    if (phrase && k >= 12) { if (k > 12) snr(t, 0.18 + (k - 12) * 0.05); }
-    else if (k === 14 && bar % 2) kick(t);
-    hat(t, k % 2 ? 0.035 : 0.07);
-    if (i % 64 === 0) crash(t);
-    // 베이스: 8분음 옥타브 펌핑
-    if (k % 2 === 0) { const m = BASS[bar] + (k % 4 === 2 ? 12 : 0); tone(mf(m), t, s16 * 1.7, { type: 'sawtooth', vol: 0.16, a: 0.004, out: bassLP }); }
-    // 아르페지오 16분음
-    const ch = ARP[bar], pat = [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 2, 3, 2, 1][k];
-    tone(mf(pat === 3 ? ch[0] + 12 : ch[pat]), t, s16 * 0.9, { type: 'square', vol: 0.045, a: 0.003, out: arpLP });
-    // 멜로디 (8분음 단위)
-    if (k % 2 === 0) for (const [sl, m, len] of MEL[bar]) if (sl === k / 2) lead(mf(m), t, len * s16 * 2 * 0.92);
-  }
-  function sched() {
-    if (!on) return;
-    while (next < c.currentTime + 0.35) { play(step, next); step++; next += s16; }
-  }
+  const sched = () => { if (!on) return; while (next < c.currentTime + 0.35) { play(step, next); step++; next += s16; } };
   sched(); const iv = setInterval(sched, 40);
   return {
-    set(v) { arpLP.frequency.setTargetAtTime(1400 + v * 3200, c.currentTime, 0.2); },
-    stop() { on = false; clearInterval(iv); const t = c.currentTime; bus.gain.setTargetAtTime(0.0001, t + 0.2, 0.4); setTimeout(() => bus.disconnect(), 3000); },
+    set(v) { lp.frequency.setTargetAtTime(1200 + v * 1800, c.currentTime, 0.3); },
+    stop() { on = false; clearInterval(iv); const t = c.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0.0001, t + 0.05, 0.15); setTimeout(() => bus.disconnect(), 1500); },
   };
 }
 
