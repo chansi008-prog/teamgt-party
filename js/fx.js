@@ -8,7 +8,7 @@ export function call(top, main, sub = '', { ms = 0, small = false } = {}) {
   void callEl.offsetWidth; callEl.classList.add('in');
   if (ms) hideT = setTimeout(hideCall, ms);
 }
-export function hideCall() { clearTimeout(hideT); callEl.className = ''; }
+export function hideCall() { clearTimeout(hideT); callEl.classList.remove('in'); hideT = setTimeout(() => (callEl.className = ''), 350); }
 
 const cv = document.getElementById('confetti'), g = cv.getContext('2d');
 let parts = [], running = false;

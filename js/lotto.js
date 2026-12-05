@@ -139,6 +139,50 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
       snd.drop();
       await anim(0.15, (u) => { m.position.y = dst.y + Math.sin(u * Math.PI) * 0.08; });
     },
+    // 한 조 인원을 한꺼번에: 공이 연달아 튀어나와 앞에 한 줄로 → 이름 보여 주고 → t조 통으로
+    async drawGroup(ns, t, k0, onShow = null) {
+      const dir = camHome.t.clone().sub(camHome.p).normalize();
+      const center = camHome.p.clone().add(dir.clone().multiplyScalar(7.2)); center.y += 0.55;
+      const right = new THREE.Vector3(1, 0, 0);
+      const sp = Math.min(1.0, 7.6 / Math.max(1, ns.length));
+      const spots = ns.map((_, i) => center.clone().addScaledVector(right, (i - (ns.length - 1) / 2) * sp));
+      const look = new THREE.Object3D(); look.position.copy(center); look.lookAt(camHome.p);
+      const scl = Math.min(1.9, sp * 1.9);
+      const meshes = [];
+      snd.drumroll(0.8);
+      await wait(0.6);
+      await Promise.all(ns.map(async (n, i) => {
+        await wait(i * 0.2);
+        const b = B.get(n); if (!b) return;
+        b.free = false; B.delete(n);
+        const m = b.mesh; meshes[i] = m;
+        const start = C.clone().add(b.p);
+        const exit = new THREE.Vector3(C.x, C.y + R + 0.55, C.z);
+        await anim(0.3, (u) => { m.position.lerpVectors(start, exit, u); }, ease.in);
+        snd.pop();
+        const mid = exit.clone().lerp(spots[i], 0.5); mid.y += 1.4;
+        const cv = new THREE.QuadraticBezierCurve3(exit, mid, spots[i]);
+        const q0 = m.quaternion.clone();
+        await anim(0.65, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(1 + (scl - 1) * u); m.quaternion.slerpQuaternions(q0, look.quaternion, u); }, ease.out);
+      }));
+      snd.chime();
+      onShow?.(spots.map((p) => toScreen(p.clone().add(new THREE.Vector3(0, -0.2 * scl - 0.12, 0)), camera)));
+      await wait(2.3);
+      onShow?.(null);
+      // 통으로
+      const tb = tubes[t - 1]; const above = new THREE.Vector3(tb.x, 0.3 + 4.3 + 0.6, 0);
+      snd.whoosh(0.6);
+      await Promise.all(meshes.map(async (m, i) => {
+        if (!m) return;
+        await wait(i * 0.12);
+        const p0 = m.position.clone(); const mid = p0.clone().lerp(above, 0.5); mid.y += 1.2;
+        const cv = new THREE.QuadraticBezierCurve3(p0, mid, above);
+        await anim(0.6, (u) => { m.position.copy(cv.getPoint(u)); m.scale.setScalar(scl + (1 - scl) * u); }, ease.io);
+        const dst = slotPos(t, k0 + i);
+        await anim(0.35, (u) => { m.position.lerpVectors(above, dst, u); }, ease.in);
+        m.rotation.set(0, 0, 0); snd.drop();
+      }));
+    },
     // 경품용: 같은 이름으로
     async play(n) {
       if (this.shown) { scene.remove(this.shown); this.shown.material.map.dispose(); this.shown.material.dispose(); this.shown = null; }

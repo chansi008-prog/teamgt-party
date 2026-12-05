@@ -127,6 +127,7 @@ async function enterTeams() {
   game = await lottoView({ mode: 'teams', balls: members, teams: S.teams, placed: S.team, leaders: nums().filter(isLead) });
   setView(game); loading(false);
   game.onLayout = layoutBoard;
+  plan = null;
   buildBoard();
   teamsInfo();
 }
@@ -146,56 +147,73 @@ function layoutBoard() {
   $('#tBoard').style.top = (game.tubeY() + 6) + 'px';
   xs.forEach((x, i) => { const c = $('#tc' + (i + 1)); if (c) { c.style.left = x + 'px'; c.style.setProperty('--cw', w + 'px'); } });
 }
+// 한 조씩: 남은 사람을 미리 고르게 나눠 두고(plan), 조 번호 순서로 공개
+let plan = null;
+function makePlan() {
+  const c = teamCounts(); plan = {};
+  for (const n of shuffle(teamPool())) {
+    const min = Math.min(...c.slice(1));
+    const t = pick(c.map((v, i) => i).filter((i) => i > 0 && c[i] === min));
+    c[t]++; (plan[t] ||= []).push(n);
+  }
+}
+function nextTeam() {
+  const pool = new Set(teamPool());
+  if (plan) for (const t in plan) plan[t] = plan[t].filter((n) => pool.has(n));
+  if (!plan || !Object.values(plan).some((a) => a.length)) { if (!pool.size) return 0; makePlan(); }
+  for (let t = 1; t <= S.teams; t++) if (plan[t]?.length) return t;
+  return 0;
+}
 function teamsInfo() {
-  const left = teamPool().length;
+  const left = teamPool().length, t = left ? nextTeam() : 0;
   $('#tLeft').textContent = left ? `남은 공 ${left}개` : '모두 배정 완료';
-  $('#tOne').disabled = $('#tAuto').disabled = !left;
+  $('#tOne').disabled = !left || (busy && !auto);
+  $('#tOne').textContent = t ? `${t}조 뽑기` : '다음 조 뽑기';
+  $('#tAuto').disabled = !left && !auto;
   $('#tAuto').textContent = auto ? '멈추기' : '끝까지 자동';
-  if (!left) $('#tAuto').disabled = false, ($('#tAuto').textContent = '끝까지 자동'), ($('#tAuto').disabled = true);
 }
-async function drawTeamBall(fast) {
-  const pool = teamPool(); if (!pool.length) return false;
-  const n = pick(pool);
-  const c = teamCounts(); const min = Math.min(...c.slice(1));
-  const t = pick(c.map((v, i) => i).filter((i) => i > 0 && c[i] === min));
-  const slot = c[t];
-  S.team[n] = t; save();
-  const done = game.draw(n, t, slot, fast, () => {
-    if (!fast) { call('', label(n), `${t}조`, { ms: 1300, small: true }); snd.chime(); }
-  }).then(() => {
-    const col = $('#tc' + t); if (!col) return;
-    const d = document.createElement('div'); d.className = 'nm new'; d.innerHTML = labelHTML(n); col.appendChild(d);
+async function drawTeamGroup() {
+  const t = nextTeam(); if (!t) return false;
+  const ns = plan[t]; plan[t] = [];
+  const k0 = teamCounts()[t];
+  call('', `${t}조`, '', { small: true });
+  const tags = $('#tags');
+  await game.drawGroup(ns, t, k0, (pts) => {
+    tags.querySelectorAll('.tagBig').forEach((e) => e.remove());
+    if (pts) pts.forEach((p, i) => { const d = document.createElement('div'); d.className = 'tagBig'; d.innerHTML = labelHTML(ns[i]); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; tags.appendChild(d); });
   });
-  teamsInfo();
-  return done;
+  hideCall();
+  ns.forEach((n) => (S.team[n] = t)); save();
+  const col = $('#tc' + t);
+  if (col) for (const n of ns) { const d = document.createElement('div'); d.className = 'nm new'; d.innerHTML = labelHTML(n); col.appendChild(d); }
+  return true;
 }
+async function teamsDone() {
+  game.mix(false); $('#tMix').textContent = '섞기';
+  snd.fanfare(); confetti(); call('조 배정 완료', `${S.teams}개 조`, `${present().length}명`, { ms: 3500 });
+}
+async function startMix() { if (!game.mixing) { game.mix(true); $('#tMix').textContent = '섞기 멈춤'; await wait(1.2); } }
 $('#tMix').onclick = () => { game?.mix?.(!game.mixing); $('#tMix').textContent = game?.mixing ? '섞기 멈춤' : '섞기'; };
 $('#tOne').onclick = async () => {
-  if (busy || !game) return; busy = true;
-  if (!game.mixing) { game.mix(true); $('#tMix').textContent = '섞기 멈춤'; await wait(1.2); }
-  await drawTeamBall($('#tFast').checked); busy = false; teamsInfo();
+  if (busy || !game) return; busy = true; teamsInfo();
+  const g0 = game;
+  await startMix(); await drawTeamGroup();
+  busy = false;
+  if (game === g0) { teamsInfo(); if (!teamPool().length) teamsDone(); }
 };
 $('#tAuto').onclick = async () => {
   if (auto) { auto = false; teamsInfo(); return; }
   if (busy || !game) return;
   auto = true; busy = true; teamsInfo();
-  if (!game.mixing) { game.mix(true); $('#tMix').textContent = '섞기 멈춤'; await wait(1.2); }
-  const g0 = game; const pend = [];
-  while (auto && game === g0 && teamPool().length) {
-    const fast = $('#tFast').checked;
-    const p = drawTeamBall(fast); pend.push(p);
-    if (fast) await wait(0.45); else await p;
-  }
-  await Promise.all(pend);
+  const g0 = game;
+  await startMix();
+  while (auto && game === g0 && teamPool().length) { await drawTeamGroup(); if (game === g0) teamsInfo(); }
   auto = false; busy = false;
-  if (game === g0) {
-    teamsInfo();
-    if (!teamPool().length) { game.mix(false); $('#tMix').textContent = '섞기'; snd.fanfare(); confetti(); call('조 배정 완료', `${S.teams}개 조`, `${present().length}명`, { ms: 3500 }); }
-  }
+  if (game === g0) { teamsInfo(); if (!teamPool().length) teamsDone(); }
 };
 $('#tReset').onclick = async () => {
   if (busy || !confirm('조 배정을 모두 지우고 처음부터 다시 할까요?')) return;
-  S.team = {}; save(); await go('teams');
+  S.team = {}; plan = null; save(); await go('teams');
 };
 
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
