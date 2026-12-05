@@ -222,3 +222,4 @@ body.prizeMode #call { left: 36.5vw; top: 74%; }
 @keyframes winBob { from { transform: translateY(0) scale(1); } to { transform: translateY(-3px) scale(1.06); } }
 @keyframes winShine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
 @keyframes winGlow { from { box-shadow: 0 0 0 6px rgba(217,169,63,.15), 0 20px 60px rgba(0,0,0,.6), 0 0 60px rgba(246,212,122,.25); } to { box-shadow: 0 0 0 10px rgba(217,169,63,.3), 0 20px 60px rgba(0,0,0,.6), 0 0 120px rgba(246,212,122,.6); } }
+#ver { position: absolute; right: 14px; bottom: 10px; font-size: 13px; color: rgba(246,212,122,.55); letter-spacing: .05em; }

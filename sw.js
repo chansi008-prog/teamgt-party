@@ -1,7 +1,7 @@
 // 인터넷이 끊겨도 돌아가도록 모든 파일을 미리 저장
-const VERSION = 'tgt-v1.5';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=15', 'js/app.js?v=15', 'js/stage.js?v=15', 'js/sound.js?v=15', 'js/fx.js?v=15',
-  'js/lotto.js?v=15', 'js/race.js?v=15', 'js/wheel.js?v=15', 'js/fish.js?v=15', 'js/claw.js?v=15',
+const VERSION = 'tgt-v1.6';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=16', 'js/app.js?v=16', 'js/stage.js?v=16', 'js/sound.js?v=16', 'js/fx.js?v=16',
+  'js/lotto.js?v=16', 'js/race.js?v=16', 'js/wheel.js?v=16', 'js/fish.js?v=16', 'js/claw.js?v=16',
   'vendor/three.module.js', 'vendor/addons/GLTFLoader.js', 'vendor/addons/BufferGeometryUtils.js', 'vendor/addons/RoomEnvironment.js',
   'models/car0.glb', 'models/car1.glb', 'models/car2.glb', 'models/car3.glb', 'models/car4.glb'];
 // 새로 받을 때 브라우저 캐시를 거치지 않음 (옛 파일이 섞여 저장되는 것 방지)
@@ -10,10 +10,10 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))); self.clients.claim(); });
-// 첫 화면(index.html)은 인터넷이 되면 새로 받고, 안 되면 저장본. 나머지는 저장본 먼저.
+// 첫 화면(index.html)은 인터넷이 되면 새로 받고 (사파리: navigate 요청을 그대로 다시 쓰면 실패 → 주소로 새 요청), 안 되면 저장본. 나머지는 저장본 먼저.
 self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put('index.html', cp)); return r; }).catch(() => caches.match('index.html')));
+    e.respondWith(fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put('index.html', cp)); return r; }).catch(() => caches.match('index.html')));
     return;
   }
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
