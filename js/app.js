@@ -53,7 +53,7 @@ function loading(on) { $('#loading').classList.toggle('on', on); }
 function homeInfo() {
   const p = present(), named = p.filter((n) => nameOf(n)).length;
   $('#mRoster').textContent = `${p.length}명 · 이름 ${named}명 입력`;
-  const done = p.filter((n) => S.team[n]).length;
+  const done = p.filter((n) => isLead(n) || S.team[n]).length;
   $('#mTeams').textContent = done ? `${done}/${p.length}명 배정됨` : '로터리 추첨기';
   $('#mOrder').textContent = S.order.length ? S.order.map((t) => t + '조').join(' · ') : `${S.teams}개 조 자동차 레이스`;
   const won = S.prizes.reduce((a, p) => a + p.w.filter(Boolean).length, 0);
@@ -303,6 +303,7 @@ $('#pReset').onclick = async () => {
 };
 document.getElementById('call').onclick = hideCall;
 
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // 시험용
-window.__app = { S, go, save, present, teamPool, prizePool };
+window.__app = { S, go, save, present, teamPool, prizePool, get game() { return game; } };
 go(location.hash.slice(1) || 'home');

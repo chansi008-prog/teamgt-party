@@ -118,7 +118,7 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, placed
       if (!fast) {
         // 카메라 앞으로 크게
         const dir = camHome.t.clone().sub(camHome.p).normalize();
-        const front = camHome.p.clone().add(dir.multiplyScalar(teamMode ? 5.5 : 4.2)); front.y -= 0.1;
+        const front = camHome.p.clone().add(dir.multiplyScalar(teamMode ? 5.5 : 5.2)); front.y += teamMode ? -0.1 : 0.45;
         const p0 = m.position.clone(); const mid = p0.clone().lerp(front, 0.5); mid.y += 1.2;
         const curve = new THREE.QuadraticBezierCurve3(p0, mid, front);
         snd.whoosh(0.5);

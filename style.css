@@ -133,7 +133,7 @@ button.big { font-size: 28px; padding: 16px; width: 100%; }
 /* 당첨 알림 */
 #call { position: fixed; left: 50%; top: 46%; z-index: 30; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; text-align: center; padding: 26px 56px 30px; border-radius: 24px; background: radial-gradient(ellipse at 50% 0%, rgba(40,70,170,.95), rgba(6,13,44,.95)); border: 2px solid var(--gold); box-shadow: 0 0 0 6px rgba(217,169,63,.15), 0 20px 60px rgba(0,0,0,.6), 0 0 80px rgba(246,212,122,.25); transition: transform .45s cubic-bezier(.2,1.6,.4,1), opacity .3s; min-width: 30vw; }
 #call.show.in { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-body.prizeMode #call { left: 36.5vw; }
+body.prizeMode #call { left: 36.5vw; top: 74%; }
 #call .ct { color: var(--gold2); font-size: clamp(20px, 3.2vh, 36px); font-weight: 800; letter-spacing: .04em; }
 #call .cm { font-size: clamp(54px, 11vh, 130px); font-weight: 900; line-height: 1.1; background: var(--goldtxt); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); white-space: nowrap; }
 #call .cs { font-size: clamp(22px, 3.6vh, 40px); font-weight: 800; margin-top: 4px; }
