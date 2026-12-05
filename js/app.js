@@ -1,7 +1,7 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=18';
-import { snd, unlock, soundOn, setSound } from './sound.js?v=18';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=18';
+import { setView, shuffle, pick, wait } from './stage.js?v=19';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=19';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=19';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -46,16 +46,17 @@ function drawTeam() {
 }
 
 /* ---------------- 화면 이동 ---------------- */
-let screen = 'home', game = null, busy = false;
+let screen = 'home', game = null, busy = false, spMusic = null;
 const TITLES = { teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
 async function go(id) {
   if (busy) return;
   unlock();
   hideCall();
   game?.leave?.(); game = null;
+  spMusic?.stop(); spMusic = null;
   setView(null);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
-  document.body.className = id === 'home' ? 'home' : id === 'prize' ? 'prizeMode' : id === 'teams' ? 'teamsMode' : '';
+  document.body.className = id === 'home' ? 'home' : id === 'speech' ? 'speechMode' : id === 'prize' ? 'prizeMode' : id === 'teams' ? 'teamsMode' : '';
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
@@ -63,6 +64,7 @@ async function go(id) {
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
   if (id === 'prize') await enterPrize();
+  if (id === 'speech') enterSpeech();
 }
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $('#bHome').onclick = () => go('home');
@@ -80,6 +82,27 @@ function homeInfo() {
   $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
 }
 
+/* ---------------- 2027 목표 선언 스피치 ----------------
+   발표 순서(레이스 결과)대로 왼쪽에 세로로. 지금 발표하는 조만 금색으로 밝게 */
+function enterSpeech() {
+  const order = S.order.length ? S.order : fullBag();
+  S.spAt = Math.min(S.spAt || 0, order.length - 1);
+  $('#spList').innerHTML = order.map((t, i) => `<li data-i="${i}"><b>${i + 1}</b><span>${t}조</span></li>`).join('');
+  $('#spList').querySelectorAll('li').forEach((li) => (li.onclick = () => spSet(+li.dataset.i)));
+  spSet(S.spAt);
+  spMusic = speechMusic();
+}
+function spSet(i) {
+  const li = $('#spList').querySelectorAll('li');
+  S.spAt = Math.max(0, Math.min(li.length - 1, i)); save();
+  li.forEach((el, k) => { el.classList.toggle('now', k === S.spAt); el.classList.toggle('done', k < S.spAt); });
+}
+addEventListener('keydown', (e) => {
+  if (screen !== 'speech' || e.repeat) return;
+  if (['Space', 'ArrowRight', 'ArrowDown', 'Enter'].includes(e.code)) { e.preventDefault(); spSet(S.spAt + 1); }
+  if (['ArrowLeft', 'ArrowUp'].includes(e.code)) { e.preventDefault(); spSet(S.spAt - 1); }
+});
+
 /* ---------------- 조 배정: 입장하는 대로 ----------------
    추첨기 안에 조 공(1~7조). 한 명 들어올 때마다 하나 꺼냄 (모든 조 랜덤).
    너무 앞선 조의 공은 잠시 받침에서 쉼 → 마지막엔 조별 인원이 고름. */
@@ -87,7 +110,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=18');
+  const { lottoView } = await import('./lotto.js?v=19');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -182,7 +205,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=18');
+  const { raceView } = await import('./race.js?v=19');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -231,7 +254,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=18', 'wheelView'], fish: ['./fish.js?v=18', 'fishView'], claw: ['./claw.js?v=18', 'clawView'], lotto: ['./lotto.js?v=18', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=19', 'wheelView'], fish: ['./fish.js?v=19', 'fishView'], claw: ['./claw.js?v=19', 'clawView'], lotto: ['./lotto.js?v=19', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

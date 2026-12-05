@@ -283,6 +283,40 @@ export function raceMusic(bpm = 180, style = 'chase') {
   };
 }
 
+/* ---------- 스피치 배경 음악: 바흐 평균율 1권 전주곡 C장조 (BWV 846, 저작권 없음), 피아노 소리, 잔잔하게 반복 ---------- */
+export function speechMusic() {
+  const c = ac(), bus = c.createGain(); bus.connect(master);
+  const t0 = c.currentTime; bus.gain.setValueAtTime(0.0001, t0); bus.gain.exponentialRampToValueAtTime(0.75, t0 + 3);
+  const dry = hall(c, bus, 0.38);
+  const N = (n) => { const m = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0); return 12 * (+n.slice(-1) + 1) + m; };
+  const BARS = ['C4 E4 G4 C5 E5', 'C4 D4 A4 D5 F5', 'B3 D4 G4 D5 F5', 'C4 E4 G4 C5 E5', 'C4 E4 A4 E5 A5', 'C4 D4 F#4 A4 D5', 'B3 D4 G4 D5 G5',
+    'B3 C4 E4 G4 C5', 'A3 C4 E4 G4 C5', 'D3 A3 D4 F#4 C5', 'G3 B3 D4 G4 B4', 'G3 Bb3 E4 G4 C#5', 'F3 A3 D4 A4 D5', 'F3 Ab3 D4 F4 B4',
+    'E3 G3 C4 G4 C5', 'E3 F3 A3 C4 F4', 'D3 F3 A3 C4 F4', 'G2 D3 G3 B3 F4', 'C3 E3 G3 C4 E4'].map((b) => b.split(' ').map(N));
+  // 피아노 비슷한 소리: 배음 여러 개, 높은 배음일수록 빨리 사라짐
+  const piano = (m, t, vol) => {
+    const f = mf(m), g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(5000, f * 6); lp.connect(g); g.connect(dry);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+    [[1, 1, 3.2], [2, 0.35, 1.4], [3, 0.12, 0.8], [4, 0.06, 0.5]].forEach(([h, a, d]) => {
+      const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * h * (1 + (h - 1) * 0.0008); o.detune.value = (Math.random() - 0.5) * 3;
+      og.gain.setValueAtTime(a, t); og.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(og); og.connect(lp); o.start(t); o.stop(t + d + 0.05);
+    });
+  };
+  const s16 = 60 / 64 / 4;      // 한 박 64, 16분음표
+  const PAT = [0, 1, 2, 3, 4, 2, 3, 4];
+  let step = 0, next = c.currentTime + 0.3, on = true;
+  const sched = () => {
+    if (!on) return;
+    while (next < c.currentTime + 0.6) {
+      const bar = BARS[Math.floor(step / 16) % BARS.length], k = step % 16, idx = PAT[k % 8];
+      const v = (k % 8 === 0 ? 0.11 : 0.07) * (1 + 0.15 * Math.sin(step / 40));   // 살짝 숨쉬듯 세기 변화
+      piano(bar[idx], next, v);
+      step++; next += s16 * (step % (16 * BARS.length) === 0 ? 3 : 1);           // 한 바퀴 끝나면 잠깐 쉬고 다시
+    }
+  };
+  sched(); const iv = setInterval(sched, 80);
+  return { stop() { on = false; clearInterval(iv); const t = c.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); setTimeout(() => bus.disconnect(), 4500); } };
+}
+
 /* ---------- 긴장감 배경 (심장 박동) ---------- */
 export function heartbeat() {
   let on = true, bpm = 80;
