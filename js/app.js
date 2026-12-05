@@ -57,7 +57,7 @@ function homeInfo() {
   $('#mTeams').textContent = done ? `${done}/${p.length}명 배정됨` : '로터리 추첨기';
   $('#mOrder').textContent = S.order.length ? S.order.map((t) => t + '조').join(' · ') : `${S.teams}개 조 자동차 레이스`;
   const won = S.prizes.reduce((a, p) => a + p.w.filter(Boolean).length, 0);
-  $('#mPrize').textContent = won ? `${won}/${S.prizes.length * 2}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
+  $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
 }
 
 /* ---------------- 명단 입력 ---------------- */
@@ -190,7 +190,7 @@ async function drawTeamGroup() {
 }
 async function teamsDone() {
   game.mix(false); $('#tMix').textContent = '섞기';
-  snd.fanfare(); confetti(); call('조 배정 완료', `${S.teams}개 조`, `${present().length}명`, { ms: 3500 });
+  snd.fanfare(); confetti(); call('', '조 배정 완료', `${S.teams}개 조 · ${present().length}명`, { ms: 7000 });
 }
 async function startMix() { if (!game.mixing) { game.mix(true); $('#tMix').textContent = '섞기 멈춤'; await wait(1.2); } }
 $('#tMix').onclick = () => { game?.mix?.(!game.mixing); $('#tMix').textContent = game?.mixing ? '섞기 멈춤' : '섞기'; };
@@ -261,6 +261,7 @@ $('#oGo').onclick = async () => {
 $('#oReset').onclick = () => { if (!busy && confirm('발표 순서 기록을 지울까요?')) { S.order = []; save(); drawOrderBoard([]); } };
 
 /* ---------------- 경품 추첨 ---------------- */
+const totalSlots = () => S.prizes.reduce((a, p) => a + p.w.length, 0);
 const winners = () => new Set(S.prizes.flatMap((p) => p.w).filter(Boolean));
 const prizePool = () => { const w = winners(); return present().filter((n) => !w.has(n)); };
 async function enterPrize() {
@@ -297,7 +298,7 @@ function drawPrizeList() {
     S.sel = i; save(); drawPrizeList();
   }));
   const won = winners().size;
-  $('#pLeft').textContent = `당첨 ${won}/${S.prizes.length * 2} · 남은 인원 ${prizePool().length}명`;
+  $('#pLeft').textContent = `${S.prizes.length}개 품목 · 당첨 ${won}/${totalSlots()} · 남은 ${prizePool().length}명`;
   const cur = S.prizes[S.sel];
   $('#pGo').disabled = !cur || cur.w.every(Boolean) || !prizePool().length;
   $('#pGo').textContent = cur && !cur.w.every(Boolean) ? `${cur.name} 뽑기` : '경품을 고르세요';
@@ -316,10 +317,63 @@ $('#pGo').onclick = async () => {
   busy = false; drawPrizeList();
 };
 $('#pReset').onclick = async () => {
-  if (busy || !confirm('경품 당첨 기록을 모두 지울까요? (불참 표시는 그대로)')) return;
-  S.prizes = PRIZES.map((name) => ({ name, w: [null, null] })); S.sel = 0; save(); hideCall(); drawPrizeList(); await loadWay();
+  if (busy || !confirm('경품 당첨 기록을 모두 지울까요? (경품 목록과 불참 표시는 그대로)')) return;
+  S.prizes.forEach((p) => (p.w = p.w.map(() => null))); S.sel = 0; save(); hideCall(); drawPrizeList(); await loadWay();
 };
 document.getElementById('call').onclick = hideCall;
+
+/* ---------------- 경품 편집 (이름·당첨 인원·순서) ---------------- */
+let edit = [];
+$('#pEdit').onclick = () => {
+  if (busy) return;
+  edit = S.prizes.map((p, i) => ({ name: p.name, cnt: p.w.length, from: i }));
+  drawEdit(); $('#prizeDlg').showModal();
+};
+function drawEdit() {
+  const box = $('#peRows');
+  box.innerHTML = edit.map((e, i) => {
+    const won = e.from != null ? S.prizes[e.from].w.filter(Boolean).length : 0;
+    return `<div class="peRow" data-i="${i}"><span class="no">${i + 1}</span>
+      <input class="nm" value="${esc(e.name)}" placeholder="경품 이름">
+      <span class="cnt"><button data-a="-">−</button><b>${e.cnt}</b>명<button data-a="+">+</button></span>
+      <button data-a="up" title="위로">▲</button><button data-a="dn" title="아래로">▼</button>
+      <button data-a="del" class="del">삭제</button>${won ? `<small>당첨 ${won}명</small>` : '<small></small>'}</div>`;
+  }).join('');
+  const tot = edit.reduce((a, e) => a + e.cnt, 0);
+  $('#peSum').textContent = `${edit.length}개 품목 · 모두 ${tot}명 당첨 (참석 ${present().length}명)`;
+  box.querySelectorAll('.peRow').forEach((row) => {
+    const i = +row.dataset.i;
+    row.querySelector('.nm').oninput = (e) => (edit[i].name = e.target.value);
+    row.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+      const a = b.dataset.a, e = edit[i];
+      if (a === '+') e.cnt = Math.min(20, e.cnt + 1);
+      if (a === '-') e.cnt = Math.max(1, e.cnt - 1);
+      if (a === 'up' && i > 0) [edit[i - 1], edit[i]] = [edit[i], edit[i - 1]];
+      if (a === 'dn' && i < edit.length - 1) [edit[i + 1], edit[i]] = [edit[i], edit[i + 1]];
+      if (a === 'del') {
+        const won = e.from != null ? S.prizes[e.from].w.filter(Boolean).length : 0;
+        if (won && !confirm(`"${e.name}"에 이미 당첨자 ${won}명이 있습니다. 지우면 당첨이 취소됩니다. 지울까요?`)) return;
+        edit.splice(i, 1);
+      }
+      drawEdit();
+    }));
+  });
+}
+$('#peAdd').onclick = () => { edit.push({ name: '', cnt: 1, from: null }); drawEdit(); $('#peRows').lastElementChild?.querySelector('.nm')?.focus(); };
+$('#peNo').onclick = () => $('#prizeDlg').close();
+$('#peOk').onclick = async () => {
+  const rows = edit.map((e) => ({ ...e, name: e.name.trim() })).filter((e) => e.name);
+  if (!rows.length) { alert('경품을 하나 이상 넣어 주세요.'); return; }
+  // 인원을 줄여서 당첨자가 밀려나는 경우 확인
+  const cut = rows.filter((e) => e.from != null && S.prizes[e.from].w.filter(Boolean).length > e.cnt);
+  if (cut.length && !confirm(`${cut.map((e) => e.name).join(', ')}: 당첨 인원보다 적게 줄였습니다. 넘치는 당첨자는 취소됩니다. 계속할까요?`)) return;
+  S.prizes = rows.map((e) => {
+    const old = e.from != null ? S.prizes[e.from].w.filter(Boolean) : [];
+    return { name: e.name, w: Array.from({ length: e.cnt }, (_, k) => old[k] ?? null) };
+  });
+  S.sel = Math.max(0, S.prizes.findIndex((p) => !p.w.every(Boolean)));
+  save(); $('#prizeDlg').close(); hideCall(); drawPrizeList(); await loadWay();
+};
 
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 시험용

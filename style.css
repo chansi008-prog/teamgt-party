@@ -114,7 +114,9 @@ button.big { font-size: 28px; padding: 16px; width: 100%; }
 /* 경품 */
 #pPanel { position: absolute; top: 0; right: 0; bottom: 0; width: 27vw; background: linear-gradient(180deg, #0f2360, #060d2c); border-left: 1.5px solid rgba(217,169,63,.5); padding: 64px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
 #pPanel h3 { margin: 0; color: var(--gold2); font-size: 24px; }
-#pPanel h3 small { color: #b9c5ee; font-size: 15px; font-weight: 400; margin-left: 6px; }
+#pPanel h3 { display: flex; align-items: center; justify-content: space-between; }
+.pLeft { color: #b9c5ee; font-size: 14px; margin-top: -4px; }
+button.mini { font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(217,169,63,.6); background: rgba(5,11,36,.6); color: var(--gold2); font-weight: 700; }
 #pList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; overflow: auto; flex: 1; }
 #pList li { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1.5px solid transparent; cursor: pointer; }
 #pList li .pn { grid-column: 1 / -1; font-size: clamp(14px, 2vh, 19px); font-weight: 800; }
@@ -170,3 +172,18 @@ body.prizeMode #call { left: 36.5vw; top: 74%; }
   .rRow .no { font-size: 15px; width: 30px; } .rRow input { font-size: 15px; padding: 3px 6px; }
   #oBoard { width: 170px; top: 44px; gap: 4px; } .oRow { font-size: 15px; padding: 3px 8px; } .oRow .k { font-size: 12px; width: 44px; }
 }
+
+#prizeDlg { width: min(720px, 94vw); max-height: 90vh; }
+#prizeDlg h3 { margin: 0 0 4px; color: var(--gold2); }
+.peHelp { color: #b9c5ee; font-size: 14px; margin: 0 0 12px; }
+#peRows { display: flex; flex-direction: column; gap: 6px; max-height: 56vh; overflow: auto; margin-bottom: 10px; }
+.peRow { display: grid; grid-template-columns: 28px 1fr auto auto auto auto 64px; align-items: center; gap: 6px; background: rgba(255,255,255,.05); border-radius: 8px; padding: 5px 8px; }
+.peRow .no { color: var(--gold2); font-weight: 800; text-align: right; }
+.peRow .nm { font-size: 17px; padding: 6px 8px; border-radius: 6px; border: 1px solid #c5cdea; background: #fff; color: #111; min-width: 0; }
+.peRow button { background: rgba(5,11,36,.6); color: #dfe6ff; border: 1px solid #56608a; border-radius: 6px; padding: 5px 8px; font-size: 13px; }
+.peRow .cnt { display: flex; align-items: center; gap: 4px; color: #dfe6ff; }
+.peRow .cnt b { min-width: 22px; text-align: center; font-size: 18px; color: #fff; }
+.peRow .cnt button { width: 30px; font-size: 16px; padding: 2px; }
+.peRow .del { color: #ff9a9a; border-color: #8a3a3a; }
+.peRow small { color: var(--gold2); font-size: 12px; }
+#peSum { margin-top: 10px; color: var(--gold2); font-size: 15px; }
