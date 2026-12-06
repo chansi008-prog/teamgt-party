@@ -1,7 +1,8 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=19';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=19';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=19';
+import { setView, shuffle, pick, wait } from './stage.js?v=20';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=20';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=20';
+import * as sync from './sync.js?v=20';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -25,6 +26,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const labelHTML = (n) => `<b>${n}</b>번`;
 const fullBag = () => Array.from({ length: S.teams }, (_, i) => i + 1);
 delete S.bag;
+// 조 배정이 바뀔 때: 저장 + 다른 기기(입구 태블릿 ↔ 대회장 컴퓨터)로 보내기
+const teamState = () => ({ teams: S.teams, last: S.last, expect: S.expect, team: S.team, absent: S.absent, hist: S.hist });
+const changed = () => { save(); sync.push(teamState()); };
 
 /* 조 고르기: 매번 모든 조가 후보(랜덤), 인원이 적은 조일수록 잘 나옴.
    - 어느 조도 가장 적은 조보다 2명 넘게 앞서지 않음
@@ -47,7 +51,7 @@ function drawTeam() {
 
 /* ---------------- 화면 이동 ---------------- */
 let screen = 'home', game = null, busy = false, spMusic = null;
-const TITLES = { teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
+const TITLES = { board: '조 배정 현황', teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
 async function go(id) {
   if (busy) return;
   unlock();
@@ -65,6 +69,7 @@ async function go(id) {
   if (id === 'order') await enterOrder();
   if (id === 'prize') await enterPrize();
   if (id === 'speech') enterSpeech();
+  if (id === 'board') drawBoard();
 }
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $('#bHome').onclick = () => go('home');
@@ -76,11 +81,36 @@ function loading(on) { $('#loading').classList.toggle('on', on); }
 
 function homeInfo() {
   const n = present().length;
+  $('#mBoard').textContent = present().length > S.teams ? `${present().length}명 배정` : '입구에서 뽑는 대로 실시간';
   $('#mTeams').textContent = S.last > S.teams ? `${S.last}번까지 입장 · ${n}명` : '입장하는 대로 바로 배정';
-  $('#mOrder').textContent = S.order.length ? S.order.map((t) => t + '조').join(' · ') : `${S.teams}개 조 자동차 레이스`;
+  // 발표 순서: 앞줄 4개 조, 뒷줄 3개 조 (조 이름 중간에서 줄이 바뀌지 않게)
+  const half = Math.ceil(S.order.length / 2), line = (a) => a.map((t) => `<span class="nw">${t}조</span>`).join(' · ');
+  $('#mOrder').innerHTML = S.order.length ? `${line(S.order.slice(0, half))}<br>${line(S.order.slice(half))}` : `${S.teams}개 조 자동차 레이스`;
   const won = S.prizes.reduce((a, p) => a + p.w.filter(Boolean).length, 0);
   $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
 }
+
+/* ---------------- 조 배정 현황 (대회장 화면): 입구 태블릿에서 뽑는 대로 실시간 반영 ---------------- */
+function drawBoard() {
+  buildBoard($('#bBoard'));
+  $('#bCount').textContent = `${present().length}명 (조장 포함)`;
+  syncInfo();
+}
+function syncInfo() {
+  const t = `실시간 연결: ${sync.status} · 연결 코드 ${sync.getCode()}`;
+  document.querySelectorAll('.syncInfo').forEach((el) => (el.textContent = t));
+}
+// 다른 기기에서 바뀐 조 배정이 들어옴
+function onRemote(v) {
+  if (running) return;
+  const teamsChanged = v.teams !== S.teams;
+  Object.assign(S, { teams: v.teams, last: v.last, expect: v.expect, team: v.team, absent: v.absent, hist: v.hist });
+  save();
+  if (screen === 'board') drawBoard();
+  else if (screen === 'teams') { if (teamsChanged) go('teams'); else { buildBoard(); teamsInfo(); game?.sync?.(eligible()); } }
+  else if (screen === 'home') homeInfo();
+}
+sync.start({ onRemote, onStatus: syncInfo });
 
 /* ---------------- 2027 목표 선언 스피치 ----------------
    발표 순서(레이스 결과)대로 왼쪽에 세로로. 지금 발표하는 조만 금색으로 밝게 */
@@ -110,14 +140,13 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=19');
+  const { lottoView } = await import('./lotto.js?v=20');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
   buildBoard(); teamsInfo();
 }
-function buildBoard() {
-  const b = $('#tBoard');
+function buildBoard(b = $('#tBoard')) {
   b.style.setProperty('--cols', S.teams);
   b.innerHTML = fullBag().map((t) => {
     const ms = Object.keys(S.team).map(Number).filter((n) => S.team[n] === t && !S.absent[n]).sort((a, c) => a - c);
@@ -132,6 +161,7 @@ function teamsInfo() {
   $('#tCount').textContent = `${present().length}명 (조장 포함)`;
   $('#tTeams').value = S.teams;
   $('#tExp').value = S.expect || 50;
+  $('#tCode').value = sync.getCode(); syncInfo();
 }
 function enter() {
   if (screen !== 'teams' || !game) return;
@@ -148,7 +178,7 @@ async function runQueue() {
     const t = drawTeam();
     // 저장 먼저 (화면이 꺼져도 기록은 남게)
     S.team[n] = t; S.last = n; S.hist.push(n);
-    save();
+    changed();
     const quick = queue.length > 0;
     await game.show(t, quick, () => { call('', `${n}번 → ${t}조`, '', { small: true, ms: quick ? 900 : 1700 }); snd.chime(); });
     addChip(n, t);
@@ -175,7 +205,7 @@ $('#tNext').onchange = () => {
   // 번호를 건너뛰면 그 사이 번호는 불참으로
   if (v > S.last + 1) { for (let n = S.last + 1; n < v; n++) S.absent[n] = 1; S.last = v - 1; }
   else if (v <= S.last) { alert(`${v}번은 이미 입장했습니다. 잘못 누른 번호는 "마지막 취소"로 지우세요.`); }
-  save(); teamsInfo();
+  changed(); teamsInfo();
 };
 $('#tUndo').onclick = async () => {
   if (running || !S.hist.length) return;
@@ -183,7 +213,7 @@ $('#tUndo').onclick = async () => {
   if (!confirm(`${n}번 (${S.team[n]}조) 배정을 취소할까요?`)) return;
   const t = S.team[n];
   S.hist.pop(); delete S.team[n]; S.last = n - 1;
-  save();
+  changed();
   busy = true; await game.sync(eligible()); busy = false;
   buildBoard(); teamsInfo();
 };
@@ -191,21 +221,26 @@ $('#tTeams').onchange = async () => {
   const v = Math.max(2, Math.min(12, +$('#tTeams').value || 7));
   if (v === S.teams) return;
   if (S.hist.length && !confirm('조 수를 바꾸면 조 배정과 발표 순서를 지웁니다. 바꿀까요?')) { $('#tTeams').value = S.teams; return; }
-  S.teams = v; S.team = {}; S.hist = []; S.last = v; S.order = []; save(); await go('teams');
+  S.teams = v; S.team = {}; S.hist = []; S.last = v; S.order = []; changed(); await go('teams');
 };
 $('#tExp').onchange = async () => {
-  S.expect = Math.max(S.teams + 1, Math.min(300, +$('#tExp').value || 50)); save(); teamsInfo();
+  S.expect = Math.max(S.teams + 1, Math.min(300, +$('#tExp').value || 50)); changed(); teamsInfo();
   if (game && !running) { busy = true; await game.sync(eligible()); busy = false; }
+};
+$('#tCode').onchange = () => {
+  const v = $('#tCode').value.replace(/\D/g, '');
+  if (v.length !== 6) { alert('연결 코드는 숫자 6자리입니다. 입구 태블릿과 대회장 컴퓨터에 같은 코드를 넣어 주세요.'); $('#tCode').value = sync.getCode(); return; }
+  sync.setCode(v); syncInfo();
 };
 $('#tReset').onclick = async () => {
   if (running || !confirm('조 배정을 모두 지우고 처음부터 다시 할까요?')) return;
-  S.team = {}; S.hist = []; S.last = S.teams; S.absent = {}; save(); await go('teams');
+  S.team = {}; S.hist = []; S.last = S.teams; S.absent = {}; changed(); await go('teams');
 };
 
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=19');
+  const { raceView } = await import('./race.js?v=20');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -254,7 +289,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=19', 'wheelView'], fish: ['./fish.js?v=19', 'fishView'], claw: ['./claw.js?v=19', 'clawView'], lotto: ['./lotto.js?v=19', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=20', 'wheelView'], fish: ['./fish.js?v=20', 'fishView'], claw: ['./claw.js?v=20', 'clawView'], lotto: ['./lotto.js?v=20', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

@@ -44,8 +44,8 @@ h1 .fw { font-family: var(--serif); font-style: italic; font-size: clamp(56px, 1
 .rule { display: flex; align-items: center; gap: 14px; color: var(--gold2); margin: 26px 0 30px; }
 .rule i { width: 160px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .rule i:last-child { transform: scaleX(-1); }
-.menu { display: flex; gap: 34px; justify-content: center; }
-.menu button { --d: 210px; position: relative; width: var(--d); height: var(--d); border-radius: 50%; text-align: center; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 26px;
+.menu { display: flex; gap: 26px; justify-content: center; }
+.menu button { --d: 196px; position: relative; width: var(--d); height: var(--d); border-radius: 50%; text-align: center; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 26px;
   background: radial-gradient(circle at 50% 28%, #22407f 0%, #12275f 45%, #071238 100%);
   border: 2px solid #d9a93f;
   box-shadow: 0 0 0 7px rgba(7,18,56,.9), 0 0 0 8.5px rgba(246,212,122,.55), inset 0 2px 0 rgba(255,243,196,.25), inset 0 -18px 40px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.45);
@@ -190,7 +190,7 @@ body.prizeMode #call { left: 36.5vw; top: 74%; }
 }
 @media (max-height: 520px) {
   .menu { gap: 20px; }
-  .menu button { --d: 158px; padding: 0 16px; gap: 6px; } .menu button::after { top: 13px; font-size: 10px; } .menu strong { font-size: 21px; } .menu small { font-size: 11px; padding-top: 6px; }
+  .menu button { --d: 140px; padding: 0 16px; gap: 6px; } .menu button::after { top: 13px; font-size: 10px; } .menu strong { font-size: 21px; } .menu small { font-size: 11px; padding-top: 6px; }
   .rule { margin: 10px 0 14px; } .kick { font-size: 13px; } .crown { width: 46px; }
   #bar { padding: 6px 10px; } #bar button { padding: 4px 10px; font-size: 13px; } #barTitle { font-size: 18px; }
   button.gold, button.ghost { padding: 7px 14px; font-size: 14px; } button.big { font-size: 18px; padding: 10px; }
@@ -244,3 +244,10 @@ body.speechMode #barTitle { visibility: hidden; }
 #spList li.now b { background: linear-gradient(160deg, #f6d47a, #c8952e); color: #0b1a4a; border-color: #fff3c4; box-shadow: 0 0 24px rgba(246,212,122,.55); }
 #spList li.now span { color: var(--gold2); font-size: 5.6vh; text-shadow: 0 0 22px rgba(246,212,122,.35); }
 .spKey { position: absolute; left: 6vw; bottom: 3vh; font-size: 13px; color: rgba(185,197,238,.35); }
+
+/* 조 배정 현황 (대회장 화면) */
+#board { background: radial-gradient(ellipse at 50% 30%, #13296e 0%, #0b1a4a 50%, #050b24 100%); }
+#bBoard { position: absolute; top: 70px; left: 18px; right: 18px; bottom: 46px; display: grid; grid-template-columns: repeat(var(--cols, 7), 1fr); gap: 10px; }
+.bFoot { position: absolute; left: 22px; right: 22px; bottom: 12px; display: flex; justify-content: space-between; font-size: 14px; color: rgba(185,197,238,.6); }
+.syncInfo { font-size: 13px; color: rgba(185,197,238,.7); }
+.nw { white-space: nowrap; }

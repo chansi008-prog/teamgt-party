@@ -19,7 +19,7 @@ a.onclick = async () => {
     setTimeout(() => L('1 후 상태: ' + raw.state + ', 시간 ' + raw.currentTime.toFixed(2)), 600);
   } catch (e) { L('1 오류: ' + e.message); }
 };
-let S = null; const load = async () => (S = S || await import('./js/sound.js?v=19'));
+let S = null; const load = async () => (S = S || await import('./js/sound.js?v=20'));
 b.onclick = async () => { try { const m = await load(); m.signal('game', 5); L('2 재생 요청함 (앱 소리 ' + (m.soundOn ? '켬' : '끔') + ')'); } catch (e) { L('2 오류: ' + e.message); } };
 c.onclick = async () => { try { const m = await load(); m.snd.celebrate(); L('3 재생 요청함'); } catch (e) { L('3 오류: ' + e.message); } };
 </script></html>
