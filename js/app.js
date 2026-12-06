@@ -1,8 +1,9 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=23';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=23';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=23';
-import * as sync from './sync.js?v=23';
+import { setView, shuffle, pick, wait } from './stage.js?v=24';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=24';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=24';
+import * as sync from './sync.js?v=24';
+import { stars_ } from './stars.js?v=24';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -65,6 +66,7 @@ async function go(id) {
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
+  stars_(id === 'home');
   if (id === 'home') { homeInfo(); root.classList.remove('menuOn'); }
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
@@ -157,7 +159,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=23');
+  const { lottoView } = await import('./lotto.js?v=24');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -257,7 +259,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=23');
+  const { raceView } = await import('./race.js?v=24');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -306,7 +308,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=23', 'wheelView'], fish: ['./fish.js?v=23', 'fishView'], claw: ['./claw.js?v=23', 'clawView'], lotto: ['./lotto.js?v=23', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=24', 'wheelView'], fish: ['./fish.js?v=24', 'fishView'], claw: ['./claw.js?v=24', 'clawView'], lotto: ['./lotto.js?v=24', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

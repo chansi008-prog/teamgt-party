@@ -264,3 +264,7 @@ html.menuOn .homeIn { transform: translateY(-11vh); }
 #bar, .spKey, .bFoot, #ver { transition: opacity .5s; }
 html.idle #bar, html.idle .spKey, html.idle .bFoot, html.idle #ver { opacity: 0; pointer-events: none; }
 html.idle, html.idle * { cursor: none !important; }
+
+/* 표지 별빛 (js/stars.js) */
+#stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#home::after { display: none; }

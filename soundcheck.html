@@ -11,7 +11,7 @@
 const L = (s) => (log.textContent += s + '\n');
 L('브라우저: ' + (navigator.userAgent.match(/Version\/[\d.]+ (Mobile\/\w+ )?Safari|Chrome\/[\d]+|Firefox\/[\d]+/) || ['?'])[0]);
 L('서비스워커: ' + (navigator.serviceWorker?.controller ? '사용 중' : '없음'));
-const m = await import('./js/sound.js?v=23');
+const m = await import('./js/sound.js?v=24');
 const info = () => { const i = m.audioInfo(); return `상태 ${i.state}, 시간 ${i.time}, 세션 ${i.session}, 앱 소리 ${i.soundOn ? '켬' : '끔'}`; };
 L('처음: ' + info());
 let raw = null;

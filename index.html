@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>2026 팀GT Farewell Party</title>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
@@ -29,6 +29,7 @@
 
 <!-- 처음 화면 -->
 <section id="home" class="screen">
+  <canvas id="stars"></canvas>
   <div class="homeIn">
     <div class="crown"><svg viewBox="0 0 64 40"><path d="M4 34 L8 10 L20 22 L32 4 L44 22 L56 10 L60 34 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 37 H58" stroke="currentColor" stroke-width="2.4"/></svg></div>
     <div class="kick">AMWAY TEAM GT · 2026</div>
@@ -43,7 +44,7 @@
     <button data-go="speech"><strong>리더 스피치</strong><small>2분 스피치</small><em class="k">4</em></button>
     <button data-go="prize"><strong>경품 추첨</strong><small id="mPrize">룰렛 · 낚시 · 인형 뽑기 · 추첨기</small><em class="k">6</em></button>
   </nav>
-  <div id="ver">v2.3</div>
+  <div id="ver">v2.4</div>
 </section>
 
 <!-- 조 배정 -->
@@ -123,6 +124,6 @@
 <div id="loading">불러오는 중…</div>
 <div id="rotate"><div><svg viewBox="0 0 48 48" width="64" height="64"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 30a14 14 0 0 1-10 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 37l3 3-3 3" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>휴대폰을 <b>가로</b>로 돌려 주세요</p><small>노트북·큰 화면용으로 만들었습니다</small></div></div>
 
-<script type="module" src="js/app.js?v=23"></script>
+<script type="module" src="js/app.js?v=24"></script>
 </body>
 </html>
