@@ -13,7 +13,9 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 // 첫 화면(index.html)은 인터넷이 되면 새로 받고 (사파리: navigate 요청을 그대로 다시 쓰면 실패 → 주소로 새 요청), 안 되면 저장본. 나머지는 저장본 먼저.
 self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((r) => { const cp = r.clone(); caches.open(VERSION).then((c) => c.put('index.html', cp)); return r; }).catch(() => caches.match('index.html')));
+    // 앱 첫 화면만 'index.html'로 저장 (소리 점검 같은 다른 페이지가 앱 자리에 저장되지 않게)
+    const isApp = /\/(index\.html)?$/.test(new URL(e.request.url).pathname);
+    e.respondWith(fetch(new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((r) => { if (isApp && r.ok) { const cp = r.clone(); caches.open(VERSION).then((c) => c.put('index.html', cp)); } return r; }).catch(() => caches.match(isApp ? 'index.html' : e.request)));
     return;
   }
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
