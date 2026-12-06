@@ -1,9 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=25';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=25';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=25';
-import * as sync from './sync.js?v=25';
-import { stars_ } from './stars.js?v=25';
+import { setView, shuffle, pick, wait } from './stage.js?v=26';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=26';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=26';
+import * as sync from './sync.js?v=26';
+import { stars_ } from './stars.js?v=26';
+import * as bgm from './bgm.js?v=26';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -73,13 +74,18 @@ async function go(id) {
   if (id === 'prize') await enterPrize();
   if (id === 'speech') enterSpeech();
   if (id === 'board') drawBoard();
+  // 배경 음악: 표지·조 현황·경품·스피치는 화면별 유튜브, 레이스는 앱의 록 리프, 조 배정(입구 태블릿)은 없음
+  if (id === 'speech') { if (bgm.hasLink('speech')) bgm.play('speech'); else { bgm.stop(); spMusic = speechMusic('canon'); } }
+  else if (id === 'order' || id === 'teams') bgm.stop();
+  else bgm.play(id);
 }
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.classList.remove('menuOn'); go(b.dataset.go); }));
 
 /* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상·5 스폰서 랩업·7 다과 영상은 준비 중) */
 const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 6: 'prize', 8: 'teams' };
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open) return;
+  if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
   if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
   const id = KEYS[e.key]; if (id && id !== screen) { e.preventDefault(); go(id); }
 });
@@ -88,14 +94,14 @@ let idleT = 0, menuT = 0;
 function wake() { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add('idle'), 3000); }
 function showMenu(ms) { root.classList.add('menuOn'); clearTimeout(menuT); menuT = setTimeout(() => root.classList.remove('menuOn'), ms); }
 addEventListener('pointermove', (e) => { wake(); if (screen === 'home' && e.pointerType === 'mouse' && e.clientY > innerHeight * 0.55) showMenu(3500); }, { passive: true });
-addEventListener('pointerdown', () => { wake(); if (screen === 'home') showMenu(6000); }, { passive: true, capture: true });
-addEventListener('keydown', wake);
+addEventListener('pointerdown', () => { wake(); bgm.kick(); if (screen === 'home') showMenu(6000); }, { passive: true, capture: true });
+addEventListener('keydown', () => { wake(); bgm.kick(); });
 wake();
 $('#bHome').onclick = () => go('home');
 $('#bFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 const sndBtn = () => ($('#bSnd').textContent = soundOn ? '소리 켬' : '소리 끔');
-$('#bSnd').onclick = () => { setSound(!soundOn); sndBtn(); };
-sndBtn();
+$('#bSnd').onclick = () => { setSound(!soundOn); bgm.mute(!soundOn); sndBtn(); };
+sndBtn(); bgm.mute(!soundOn);
 function loading(on) { $('#loading').classList.toggle('on', on); }
 
 function homeInfo() {
@@ -139,7 +145,6 @@ function enterSpeech() {
   $('#spList').innerHTML = order.map((t, i) => `<li data-i="${i}"><b>${i + 1}</b><span>${t}조</span></li>`).join('');
   $('#spList').querySelectorAll('li').forEach((li) => (li.onclick = () => spSet(+li.dataset.i)));
   spSet(S.spAt);
-  spMusic = speechMusic('canon');
 }
 function spSet(i) {
   const li = $('#spList').querySelectorAll('li');
@@ -159,7 +164,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=25');
+  const { lottoView } = await import('./lotto.js?v=26');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -259,7 +264,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=25');
+  const { raceView } = await import('./race.js?v=26');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -308,7 +313,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=25', 'wheelView'], fish: ['./fish.js?v=25', 'fishView'], claw: ['./claw.js?v=25', 'clawView'], lotto: ['./lotto.js?v=25', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=26', 'wheelView'], fish: ['./fish.js?v=26', 'fishView'], claw: ['./claw.js?v=26', 'clawView'], lotto: ['./lotto.js?v=26', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -358,7 +363,7 @@ $('#pGo').onclick = async () => {
   const ns = pool.slice(0, cnt);
   await game.play(ns);
   ns.forEach((n, i) => (p.w[empty[i]] = n)); save();
-  snd.celebrate(); confetti(260); fireworks(7, { left: 0, right: 0.73 });
+  bgm.duck(7000); snd.celebrate(); confetti(260); fireworks(7, { left: 0, right: 0.73 });
   setTimeout(() => fireworks(5, { left: 0, right: 0.73 }), 1300);
   call(`${p.name} 당첨`, ns.map((n) => `${n}번`).join('<i class="dot">·</i>'), '', { win: true });
   if (p.w.every(Boolean)) { const nx = S.prizes.findIndex((q) => !q.w.every(Boolean)); if (nx >= 0) S.sel = nx; save(); }
@@ -432,3 +437,24 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 // 시험용
 window.__app = { S, go, save, present, prizePool, enter, get game() { return game; } };
 go(location.hash.slice(1) || 'home');
+
+/* ---------------- 배경 음악 설정 (M 키 또는 표지 메뉴의 ♪) ---------------- */
+function openBgm() {
+  const c = bgm.getCfg();
+  $('#bgRows').innerHTML = bgm.SLOTS.map((s) => `<label class="bgRow"><span><b>${s.key}</b> ${s.name}${s.note ? `<small>${s.note}</small>` : ''}</span>
+    <input data-id="${s.id}" type="url" placeholder="유튜브 플레이리스트 링크" value="${(c.links[s.id] || '').replace(/"/g, '&quot;')}"><i></i></label>`).join('');
+  const check = (inp) => { const v = inp.value.trim(), L = bgm.parse(v); inp.nextElementSibling.textContent = !v ? '' : L ? (L.list ? '✓ 플레이리스트' : '✓ 영상 1개 반복') : '링크를 확인해 주세요'; inp.nextElementSibling.className = v && !L ? 'bad' : ''; };
+  $('#bgRows').querySelectorAll('input').forEach((i) => { check(i); i.oninput = () => check(i); });
+  $('#bgVol').value = c.vol; $('#bgVolV').textContent = c.vol; $('#bgShuf').checked = !!c.shuffle;
+  $('#bgNow').textContent = bgm.nowTitle() ? '지금 나오는 곡: ' + bgm.nowTitle() : '';
+  $('#bgmDlg').showModal();
+}
+$('#bgVol').oninput = () => ($('#bgVolV').textContent = $('#bgVol').value);
+$('#bgNo').onclick = () => $('#bgmDlg').close();
+$('#bgOk').onclick = () => {
+  const links = {}; $('#bgRows').querySelectorAll('input').forEach((i) => { if (i.value.trim()) links[i.dataset.id] = i.value.trim(); });
+  bgm.setCfg({ vol: +$('#bgVol').value, shuffle: $('#bgShuf').checked, links });
+  $('#bgmDlg').close();
+};
+$('#mBgm').onclick = (e) => { e.stopPropagation(); root.classList.remove('menuOn'); openBgm(); };
+bgm.play('home');
