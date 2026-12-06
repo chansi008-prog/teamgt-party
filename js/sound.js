@@ -10,6 +10,8 @@ export function setSound(on) {
 
 // 아이폰·아이패드: 무음 스위치를 켜 둬도 소리가 나도록 (iOS 17+ 사파리)
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+// 점검용: 지금 오디오 상태
+export const audioInfo = () => ({ state: ctx ? ctx.state : '없음', rate: ctx ? ctx.sampleRate : 0, time: ctx ? +ctx.currentTime.toFixed(2) : 0, session: navigator.audioSession ? navigator.audioSession.type : '없음', soundOn });
 function makeCtx() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   master = ctx.createGain(); master.gain.value = soundOn ? 0.55 : 0;

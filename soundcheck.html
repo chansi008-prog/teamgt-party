@@ -1,25 +1,22 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>소리 점검</title>
-<style>body{font-family:-apple-system,sans-serif;background:#0b1a4a;color:#fff;padding:40px;max-width:760px;margin:auto}h1{color:#f6d47a}button{font-size:22px;padding:14px 28px;border-radius:30px;border:2px solid #d9a93f;background:#12275f;color:#fff;margin:8px 0;display:block;width:100%}pre{background:#071238;border:1px solid #d9a93f55;padding:16px;border-radius:10px;font-size:16px;white-space:pre-wrap;line-height:1.6}</style>
+<style>body{font-family:-apple-system,sans-serif;background:#0b1a4a;color:#fff;padding:30px;max-width:760px;margin:auto}h1{color:#f6d47a;margin:0 0 6px}button{font-size:20px;padding:12px 24px;border-radius:30px;border:2px solid #d9a93f;background:#12275f;color:#fff;margin:6px 0;display:block;width:100%}pre{background:#071238;border:1px solid #d9a93f55;padding:14px;border-radius:10px;font-size:15px;white-space:pre-wrap;line-height:1.55}</style>
 <h1>소리 점검</h1>
-<p>아래 버튼을 1 → 2 → 3 순서로 눌러 보고, 소리가 났는지와 아래 회색 칸의 글을 알려 주세요.</p>
+<p>1 → 2 → 3 → 4 순서로 눌러 보고, 각각 소리가 났는지와 아래 칸의 글(사진)을 알려 주세요.</p>
 <button id="a">1. 단순 '삐' 소리</button>
 <button id="b">2. 앱 효과음 (출발 신호)</button>
-<button id="c">3. 앱 축하 팡파레</button>
+<button id="c">3. 앱 효과음, 오디오 세션을 auto로 바꾼 뒤</button>
+<button id="d">4. 앱 소리 새로 만들기 (소리 끔 → 켬과 같음)</button>
 <pre id="log"></pre>
 <script type="module">
 const L = (s) => (log.textContent += s + '\n');
-L('브라우저: ' + (navigator.userAgent.match(/Version\/[\d.]+ Safari|Chrome\/[\d]+|Firefox\/[\d]+/) || ['?'])[0]);
+L('브라우저: ' + (navigator.userAgent.match(/Version\/[\d.]+ (Mobile\/\w+ )?Safari|Chrome\/[\d]+|Firefox\/[\d]+/) || ['?'])[0]);
 L('서비스워커: ' + (navigator.serviceWorker?.controller ? '사용 중' : '없음'));
-L('오디오 세션: ' + (navigator.audioSession ? navigator.audioSession.type : '없음'));
-L('소리 설정(앱): ' + (localStorage.getItem('tgt-sound') === '0' ? '꺼짐' : '켜짐'));
+const m = await import('./js/sound.js?v=22');
+const info = () => { const i = m.audioInfo(); return `상태 ${i.state}, 시간 ${i.time}, 세션 ${i.session}, 앱 소리 ${i.soundOn ? '켬' : '끔'}`; };
+L('처음: ' + info());
 let raw = null;
-a.onclick = async () => {
-  try { raw = raw || new (window.AudioContext || window.webkitAudioContext)(); L('1 시작 전 상태: ' + raw.state); await raw.resume();
-    const o = raw.createOscillator(), g = raw.createGain(); o.frequency.value = 660; g.gain.value = 0.3; o.connect(g); g.connect(raw.destination); o.start(); o.stop(raw.currentTime + 0.5);
-    setTimeout(() => L('1 후 상태: ' + raw.state + ', 시간 ' + raw.currentTime.toFixed(2)), 600);
-  } catch (e) { L('1 오류: ' + e.message); }
-};
-let S = null; const load = async () => (S = S || await import('./js/sound.js?v=21'));
-b.onclick = async () => { try { const m = await load(); m.signal('game', 5); L('2 재생 요청함 (앱 소리 ' + (m.soundOn ? '켬' : '끔') + ')'); } catch (e) { L('2 오류: ' + e.message); } };
-c.onclick = async () => { try { const m = await load(); m.snd.celebrate(); L('3 재생 요청함'); } catch (e) { L('3 오류: ' + e.message); } };
+a.onclick = async () => { try { raw = raw || new (window.AudioContext || window.webkitAudioContext)(); await raw.resume(); const o = raw.createOscillator(), g = raw.createGain(); o.frequency.value = 660; g.gain.value = 0.3; o.connect(g); g.connect(raw.destination); o.start(); o.stop(raw.currentTime + 0.5); setTimeout(() => L('1 후: 단순 오디오 ' + raw.state), 600); } catch (e) { L('1 오류: ' + e.message); } };
+b.onclick = () => { try { m.signal('game', 5); setTimeout(() => L('2 후: ' + info()), 700); } catch (e) { L('2 오류: ' + e.message); } };
+c.onclick = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; m.signal('game', 5); setTimeout(() => L('3 후: ' + info()), 700); } catch (e) { L('3 오류: ' + e.message); } };
+d.onclick = () => { try { m.setSound(false); m.setSound(true); setTimeout(() => L('4 후: ' + info()), 700); } catch (e) { L('4 오류: ' + e.message); } };
 </script></html>
