@@ -1,24 +1,39 @@
 // 효과음·음악: 모두 WebAudio로 직접 합성 (파일 없음)
-let ctx = null, master = null;
+let ctx = null, master = null, noiseBuf = null;
 export let soundOn = localStorage.getItem('tgt-sound') !== '0';
-export function setSound(on) { soundOn = on; localStorage.setItem('tgt-sound', on ? '1' : '0'); if (master) master.gain.value = on ? 0.55 : 0; }
+// 소리 켜기를 누르면 오디오를 새로 만듦 → 소리가 안 날 때 '소리 끔 → 소리 켬'으로 되살릴 수 있음
+export function setSound(on) {
+  soundOn = on; localStorage.setItem('tgt-sound', on ? '1' : '0');
+  if (on && ctx) { try { ctx.close(); } catch (e) {} ctx = null; unlock(); snd.chime(); }
+  else if (master) master.gain.value = on ? 0.55 : 0;
+}
 
+// 아이폰·아이패드: 무음 스위치를 켜 둬도 소리가 나도록 (iOS 17+ 사파리)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function makeCtx() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = soundOn ? 0.55 : 0;
+  const comp = ctx.createDynamicsCompressor();
+  master.connect(comp); comp.connect(ctx.destination);
+  noiseBuf = null; primed = false;
+}
 function ac() {
-  if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = soundOn ? 0.55 : 0;
-    const comp = ctx.createDynamicsCompressor();
-    master.connect(comp); comp.connect(ctx.destination);
-  }
+  if (!ctx || ctx.state === 'closed') makeCtx();
   // 사파리는 'interrupted' 상태도 있음 → running이 아니면 깨움
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 // 사파리: 클릭·키 입력 순간에 소리를 깨워야 함 → 아무 입력에나 깨우고, 처음 한 번은 무음 재생
-let primed = false;
+// 다른 기기·앱을 쓰다 돌아오면(화면 잠금, 전화, 다른 소리) 오디오가 멈춘 채 깨어나지 않을 때가 있음
+// → 깨워도 0.4초 안에 안 살아나면 오디오를 새로 만듦
+let primed = false, fixT = 0;
 export function unlock() {
   const c = ac();
   if (!primed) { primed = true; const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }
+  if (c.state !== 'running' && !fixT) fixT = setTimeout(() => {
+    fixT = 0;
+    if (ctx === c && c.state !== 'running') { try { c.close(); } catch (e) {} ctx = null; }
+  }, 400);
 }
 for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlock, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
@@ -31,7 +46,6 @@ function tone(f, t0, dur, { type = 'sine', vol = 0.3, f2 = null, a = 0.005, out 
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02);
 }
-let noiseBuf = null;
 function noise(t0, dur, { vol = 0.3, type = 'bandpass', f = 1200, q = 1, f2 = null, a = 0.01, out = master } = {}) {
   const c = ac();
   if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
