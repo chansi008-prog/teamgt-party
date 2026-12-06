@@ -4,9 +4,9 @@ let W = 0, H = 0, dpr = 1, stars = [], on = false, last = 0;
 function build() {
   dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
-  const n = Math.round(Math.min(420, (W * H) / 3800));
+  const n = Math.round(Math.min(840, (W * H) / 1900));
   stars = Array.from({ length: n }, () => {
-    const r = Math.random(), big = r > 0.93, mid = r > 0.75;
+    const r = Math.random(), big = r > 0.9, mid = r > 0.7;
     return {
       x: Math.random() * W, y: Math.random() * H,
       s: big ? 1.6 + Math.random() * 1.6 : mid ? 0.9 + Math.random() * 0.7 : 0.35 + Math.random() * 0.55,
