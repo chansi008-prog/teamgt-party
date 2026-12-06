@@ -1,8 +1,8 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=22';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=22';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=22';
-import * as sync from './sync.js?v=22';
+import { setView, shuffle, pick, wait } from './stage.js?v=23';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=23';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=23';
+import * as sync from './sync.js?v=23';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -52,6 +52,7 @@ function drawTeam() {
 /* ---------------- 화면 이동 ---------------- */
 let screen = 'home', game = null, busy = false, spMusic = null;
 const TITLES = { board: '조 배정 현황', teams: '조 배정', order: '발표 순서', prize: '경품 추첨' };
+const root = document.documentElement;
 async function go(id) {
   if (busy) return;
   unlock();
@@ -64,14 +65,30 @@ async function go(id) {
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
-  if (id === 'home') homeInfo();
+  if (id === 'home') { homeInfo(); root.classList.remove('menuOn'); }
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
   if (id === 'prize') await enterPrize();
   if (id === 'speech') enterSpeech();
   if (id === 'board') drawBoard();
 }
-document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
+document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.classList.remove('menuOn'); go(b.dataset.go); }));
+
+/* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상·5 스폰서 랩업·7 다과 영상은 준비 중) */
+const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 6: 'prize', 8: 'teams' };
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open) return;
+  if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
+  const id = KEYS[e.key]; if (id && id !== screen) { e.preventDefault(); go(id); }
+});
+/* 잠시 가만히 있으면 버튼·마우스 숨김, 표지의 진행자 메뉴는 아래쪽에 마우스를 대거나 화면을 누르면 나타남 */
+let idleT = 0, menuT = 0;
+function wake() { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add('idle'), 3000); }
+function showMenu(ms) { root.classList.add('menuOn'); clearTimeout(menuT); menuT = setTimeout(() => root.classList.remove('menuOn'), ms); }
+addEventListener('pointermove', (e) => { wake(); if (screen === 'home' && e.pointerType === 'mouse' && e.clientY > innerHeight * 0.55) showMenu(3500); }, { passive: true });
+addEventListener('pointerdown', () => { wake(); if (screen === 'home') showMenu(6000); }, { passive: true, capture: true });
+addEventListener('keydown', wake);
+wake();
 $('#bHome').onclick = () => go('home');
 $('#bFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 const sndBtn = () => ($('#bSnd').textContent = soundOn ? '소리 켬' : '소리 끔');
@@ -140,7 +157,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=22');
+  const { lottoView } = await import('./lotto.js?v=23');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -240,7 +257,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=22');
+  const { raceView } = await import('./race.js?v=23');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -289,7 +306,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=22', 'wheelView'], fish: ['./fish.js?v=22', 'fishView'], claw: ['./claw.js?v=22', 'clawView'], lotto: ['./lotto.js?v=22', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=23', 'wheelView'], fish: ['./fish.js?v=23', 'fishView'], claw: ['./claw.js?v=23', 'clawView'], lotto: ['./lotto.js?v=23', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
