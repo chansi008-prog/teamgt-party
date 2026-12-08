@@ -6,6 +6,7 @@ export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 표지 음악을 이어서' },
   { id: 'speech', name: '리더 스피치', key: '4', note: '비우면 앱의 캐논' },
+  { id: 'sponsor', name: '스폰서 스피치', key: '5', note: '비우면 리더 스피치 음악을 이어서' },
   { id: 'prize', name: '경품 추첨', key: '6' },
   { id: 'snack', name: '다과·영상', key: '7', note: '화면 준비 중' },
 ];
@@ -36,7 +37,7 @@ export function parse(url) {
   if (/^[\w-]{11}$/.test(url)) return { video: url };
   return null;
 }
-const linkFor = (id) => cfg.links[id] || (id === 'board' ? cfg.links.home : '') || '';
+const linkFor = (id) => cfg.links[id] || (id === 'board' ? cfg.links.home : id === 'sponsor' ? cfg.links.speech : '') || '';
 export const hasLink = (id) => !!parse(linkFor(id));
 
 /* ---------- 유튜브 플레이어 (화면 밖에 숨김) ---------- */
