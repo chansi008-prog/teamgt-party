@@ -1,4 +1,4 @@
-// 표지 배경: 크기가 다양한 별들이 제각각 반짝임 (가볍게: 초당 30번만 그림, 표지일 때만)
+// 표지·스폰서 스피치 배경: 크기가 다양한 별들이 제각각 반짝임 (가볍게: 초당 30번만 그림, 표지일 때만)
 const cv = document.getElementById('stars'), g = cv.getContext('2d');
 let W = 0, H = 0, dpr = 1, stars = [], on = false, last = 0;
 function build() {
@@ -39,7 +39,9 @@ function draw(t) {
     }
   }
 }
-export function stars_(show) {
+// host: 별을 깔 화면 (표지, 스폰서 스피치). 화면이 바뀌면 캔버스를 그 화면 맨 뒤로 옮김
+export function stars_(show, host) {
+  if (show && host && cv.parentNode !== host) { host.prepend(cv); if (on) build(); else W = 0; }
   if (show && !on) { on = true; if (!stars.length || cv.clientWidth !== W || cv.clientHeight !== H) build(); requestAnimationFrame(draw); }
   if (!show) on = false;
 }
