@@ -292,8 +292,8 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 .soTitle { margin: .5vh 0 0; font-size: clamp(34px, 7vh, 84px); font-weight: 800; letter-spacing: .03em;
   background: var(--goldtxt); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 10px rgba(0,0,0,.6)); }
 .soTitle span { font-family: var(--serif); font-style: italic; font-weight: 700; margin-left: .15em; }
-.soHead .rule { margin: 1.2vh auto 0; justify-content: center; }
-.soPhoto { position: absolute; left: 50%; bottom: 0; height: 82vh; aspect-ratio: 864 / 1152; transform: translateX(-50%); }
+.soHead .rule { margin: .2vh auto 0; justify-content: center; }
+.soPhoto { position: absolute; left: 50%; bottom: 0; height: 77vh; aspect-ratio: 864 / 1152; transform: translateX(-50%); }
 .soPic { position: absolute; inset: 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 864 1152' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='24'/%3E%3C/filter%3E%3Crect x='52' y='40' width='760' height='1064' rx='120' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 864 1152' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='24'/%3E%3C/filter%3E%3Crect x='52' y='40' width='760' height='1064' rx='120' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
