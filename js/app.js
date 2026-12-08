@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=30';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=30';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=30';
-import * as sync from './sync.js?v=30';
-import { stars_ } from './stars.js?v=30';
-import * as bgm from './bgm.js?v=30';
+import { setView, shuffle, pick, wait } from './stage.js?v=31';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=31';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=31';
+import * as sync from './sync.js?v=31';
+import { stars_ } from './stars.js?v=31';
+import * as bgm from './bgm.js?v=31';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -75,7 +75,8 @@ async function go(id) {
   if (id === 'speech') enterSpeech();
   if (id === 'board') drawBoard();
   // 배경 음악: 표지·조 현황·경품·스피치는 화면별 유튜브, 레이스는 앱의 록 리프, 조 배정(입구 태블릿)은 없음
-  if (id === 'speech' || id === 'sponsor') { if (bgm.hasLink(id)) { spMusic?.stop(); spMusic = null; bgm.play(id); } else { bgm.stop(); spMusic ||= speechMusic('canon'); } }
+  if (id === 'sponsor' && bgm.ownLink('sponsor')) { spMusic?.stop(); spMusic = null; bgm.play('sponsor', true, true); }   // 스폰서 등장 음악
+  else if (id === 'speech' || id === 'sponsor') { if (bgm.hasLink(id)) { spMusic?.stop(); spMusic = null; bgm.play(id); } else { bgm.stop(); spMusic ||= speechMusic('canon'); } }
   else if (id === 'order' || id === 'teams') bgm.stop();
   else bgm.play(id);
 }
@@ -154,7 +155,11 @@ function spSet(i) {
 addEventListener('keydown', (e) => {
   if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const next = ['Space', 'ArrowRight', 'ArrowDown', 'Enter'].includes(e.code), prev = ['ArrowLeft', 'ArrowUp'].includes(e.code);
-  if (screen === 'sponsor') { if (prev) { e.preventDefault(); go('speech'); } return; }   // 스폰서 → ← 누르면 리더 스피치 마지막 조
+  if (screen === 'sponsor') {   // ← 리더 스피치 마지막 조로, 스페이스바 = 음악 서서히 끄기 (스폰서님 말씀 시작)
+    if (prev) { e.preventDefault(); go('speech'); }
+    if (next) { e.preventDefault(); bgm.stop(3000); spMusic?.stop(); spMusic = null; }
+    return;
+  }
   if (screen !== 'speech') return;
   const last = $('#spList').querySelectorAll('li').length - 1;
   if (next) { e.preventDefault(); if (S.spAt >= last) go('sponsor'); else spSet(S.spAt + 1); }   // 마지막 조 다음 = 스폰서 스피치
@@ -168,7 +173,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=30');
+  const { lottoView } = await import('./lotto.js?v=31');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -268,7 +273,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=30');
+  const { raceView } = await import('./race.js?v=31');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -317,7 +322,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=30', 'wheelView'], fish: ['./fish.js?v=30', 'fishView'], claw: ['./claw.js?v=30', 'clawView'], lotto: ['./lotto.js?v=30', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=31', 'wheelView'], fish: ['./fish.js?v=31', 'fishView'], claw: ['./claw.js?v=31', 'clawView'], lotto: ['./lotto.js?v=31', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

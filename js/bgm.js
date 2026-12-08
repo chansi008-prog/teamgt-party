@@ -6,7 +6,7 @@ export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 표지 음악을 이어서' },
   { id: 'speech', name: '리더 스피치', key: '4', note: '비우면 앱의 캐논' },
-  { id: 'sponsor', name: '스폰서 스피치', key: '5', note: '비우면 리더 스피치 음악을 이어서' },
+  { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔 · 비우면 리더 스피치 음악 이어서' },
   { id: 'prize', name: '경품 추첨', key: '6' },
   { id: 'snack', name: '다과·영상', key: '7', note: '화면 준비 중' },
 ];
@@ -39,6 +39,7 @@ export function parse(url) {
 }
 const linkFor = (id) => cfg.links[id] || (id === 'board' ? cfg.links.home : id === 'sponsor' ? cfg.links.speech : '') || '';
 export const hasLink = (id) => !!parse(linkFor(id));
+export const ownLink = (id) => !!parse(cfg.links[id] || '');
 
 /* ---------- 유튜브 플레이어 (화면 밖에 숨김) ---------- */
 let api = null, player = null, ready = null;
@@ -72,6 +73,7 @@ let cur = null, curScreen = '', want = false, fadeT = 0, vol = 0, duckT = 0, duc
 const pos = {};   // 링크별 이어 듣기 위치 {i, t}
 function onState(e) {
   if (!cur) return;
+  if (e.data === 0 && cur.once) { want = false; return; }   // 등장 음악: 한 번 끝나면 그만
   if (e.data === 0 && cur.video) { player.seekTo(0, true); player.playVideo(); }   // 영상 1개 = 반복
   if (e.data === 1 && !want) player.pauseVideo();
 }
@@ -85,10 +87,11 @@ function fadeTo(v, ms, done) {
     if (k >= 1) { clearInterval(fadeT); done?.(); }
   }, 50);
 }
-function remember() { if (!cur || !player) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
+function remember() { if (!cur || !player || cur.once) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
 
 // 화면이 바뀔 때마다 호출. 그 화면에 링크가 있으면 틀고, 없으면 서서히 멈춤
-export async function play(id, force = false) {
+// once: 등장 음악처럼 처음부터 한 번만 (반복·이어 듣기 없음)
+export async function play(id, force = false, once = false) {
   curScreen = id;
   const url = linkFor(id), L = parse(url);
   if (!L) { stop(); return false; }
@@ -98,14 +101,14 @@ export async function play(id, force = false) {
   if (curScreen !== id) return false;
   const start = () => {
     remember();
-    cur = { url, ...L }; want = true; vol = 0; p.setVolume(0);
-    const at = pos[url];
+    cur = { url, once, ...L }; want = true; vol = 0; p.setVolume(0);
+    const at = once ? null : pos[url];
     if (L.list) {
       p.loadPlaylist({ list: L.list, listType: 'playlist', index: at?.i || 0, startSeconds: at?.t || 0 });
-      p.setLoop(true);
+      p.setLoop(!once);
       setTimeout(() => { try { p.setShuffle(!!cfg.shuffle); } catch (e) {} }, 1500);
     } else p.loadVideoById({ videoId: L.video, startSeconds: at?.t || 0 });
-    fadeTo(target(), 2500);
+    fadeTo(target(), once ? 400 : 2500);
   };
   if (cur && want) fadeTo(0, 900, start); else start();
   return true;
