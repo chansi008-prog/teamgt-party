@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 배정(입장 순) · 발표 순서 · 경품 추첨 — 이름 없이 손등 번호로만
-import { setView, shuffle, pick, wait } from './stage.js?v=32';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=32';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=32';
-import * as sync from './sync.js?v=32';
-import { stars_ } from './stars.js?v=32';
-import * as bgm from './bgm.js?v=32';
+import { setView, shuffle, pick, wait } from './stage.js?v=33';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=33';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=33';
+import * as sync from './sync.js?v=33';
+import { stars_ } from './stars.js?v=33';
+import * as bgm from './bgm.js?v=33';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -174,7 +174,7 @@ const queue = [];
 let running = false;
 async function enterTeams() {
   loading(true);
-  const { lottoView } = await import('./lotto.js?v=32');
+  const { lottoView } = await import('./lotto.js?v=33');
   game = await lottoView({ mode: 'entry', teams: S.teams, bag: eligible() });
   setView(game); loading(false);
   queue.length = 0;
@@ -274,7 +274,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=32');
+  const { raceView } = await import('./race.js?v=33');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -323,7 +323,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=32', 'wheelView'], fish: ['./fish.js?v=32', 'fishView'], claw: ['./claw.js?v=32', 'clawView'], lotto: ['./lotto.js?v=32', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=33', 'wheelView'], fish: ['./fish.js?v=33', 'fishView'], claw: ['./claw.js?v=33', 'clawView'], lotto: ['./lotto.js?v=33', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

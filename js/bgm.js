@@ -10,10 +10,17 @@ export const SLOTS = [
   { id: 'prize', name: '경품 추첨', key: '6' },
   { id: 'snack', name: '다과·영상', key: '7', note: '화면 준비 중' },
 ];
+// 스폰서 등장 음악 임시 곡 (확인용, 사용자가 곡을 고르면 설정에서 바꿈): 슈트라우스 '차라투스트라는 이렇게 말했다' 도입부
+const SPONSOR_TRY = 'https://www.youtube.com/watch?v=AWwUEvii0Dw';
 let cfg = load();
-function load() { try { return { vol: 60, shuffle: false, links: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { return { vol: 60, shuffle: false, links: {} }; } }
+function load() {
+  let c; try { c = { vol: 60, shuffle: false, links: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { c = { vol: 60, shuffle: false, links: {} }; }
+  if (!c.sTry) { c.links = { ...c.links }; if (!c.links.sponsor) c.links.sponsor = SPONSOR_TRY; c.sTry = 1; }   // 처음 한 번만 넣어 둠 (지우면 다시 안 생김)
+  return c;
+}
 export const getCfg = () => cfg;
 export function setCfg(c) {
+  c.sTry = 1;
   const old = want && cur ? cur.url : '';
   cfg = c; localStorage.setItem(KEY, JSON.stringify(c));
   if (!curScreen) return;
