@@ -384,3 +384,15 @@ html.coverPhotos #home .cover { display: block; }
   linear-gradient(rgba(9,20,62,.55), rgba(9,20,62,.55)); }
 #mCover { position: absolute; left: 130px; bottom: 10px; opacity: 0; pointer-events: none; transition: opacity .4s; }
 html.menuOn #mCover { opacity: 1; pointer-events: auto; }
+
+/* 배경 음악: 내 파일 */
+.bgRow { grid-template-columns: 190px 1fr; }
+.bgIn { display: flex; gap: 8px; }
+.bgIn input[type=url] { flex: 1; }
+.bgFile { white-space: nowrap; font-size: 14px; padding: 6px 12px; }
+.bgSt { grid-column: 2; display: flex; gap: 14px; align-items: center; min-height: 16px; font-size: 12px; }
+.bgSt i { font-style: normal; color: var(--gold2); }
+.bgSt i.bad { color: #ff8a8a; }
+.bgSt em { font-style: normal; color: #9fe3b0; font-size: 13px; }
+.bgSt .bgDel { margin-left: 8px; font-size: 12px; padding: 2px 8px; }
+.bgRow.hasFile .bgIn input[type=url] { opacity: .55; }

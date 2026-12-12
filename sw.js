@@ -1,7 +1,7 @@
 // 인터넷이 끊겨도 돌아가도록 모든 파일을 미리 저장
-const VERSION = 'tgt-v4.2';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=42', 'js/app.js?v=42', 'js/stage.js?v=42', 'js/sound.js?v=42', 'js/fx.js?v=42',
-  'js/lotto.js?v=42', 'js/race.js?v=42', 'js/wheel.js?v=42', 'js/fish.js?v=42', 'js/claw.js?v=42', 'js/sync.js?v=42', 'js/stars.js?v=42', 'js/bgm.js?v=42', 'img/sponsor.jpg', 'img/host.jpg', 'img/cover/p1.jpg', 'img/cover/p2.jpg', 'img/cover/p3.jpg', 'img/cover/p4.jpg',
+const VERSION = 'tgt-v4.3';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=43', 'js/app.js?v=43', 'js/stage.js?v=43', 'js/sound.js?v=43', 'js/fx.js?v=43',
+  'js/lotto.js?v=43', 'js/race.js?v=43', 'js/wheel.js?v=43', 'js/fish.js?v=43', 'js/claw.js?v=43', 'js/sync.js?v=43', 'js/stars.js?v=43', 'js/bgm.js?v=43', 'img/sponsor.jpg', 'img/host.jpg', 'img/cover/p1.jpg', 'img/cover/p2.jpg', 'img/cover/p3.jpg', 'img/cover/p4.jpg',
   'vendor/three.module.js', 'vendor/addons/GLTFLoader.js', 'vendor/addons/BufferGeometryUtils.js', 'vendor/addons/RoomEnvironment.js',
   'models/car0.glb', 'models/car1.glb', 'models/car2.glb', 'models/car3.glb', 'models/car4.glb'];
 // 새로 받을 때 브라우저 캐시를 거치지 않음 (옛 파일이 섞여 저장되는 것 방지)

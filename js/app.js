@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=42';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=42';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=42';
-import * as sync from './sync.js?v=42';
-import { stars_ } from './stars.js?v=42';
-import * as bgm from './bgm.js?v=42';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=43';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=43';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=43';
+import * as sync from './sync.js?v=43';
+import { stars_ } from './stars.js?v=43';
+import * as bgm from './bgm.js?v=43';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -277,7 +277,7 @@ $('#tReset').onclick = () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=42');
+  const { raceView } = await import('./race.js?v=43');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -326,7 +326,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=42', 'wheelView'], fish: ['./fish.js?v=42', 'fishView'], claw: ['./claw.js?v=42', 'clawView'], lotto: ['./lotto.js?v=42', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=43', 'wheelView'], fish: ['./fish.js?v=43', 'fishView'], claw: ['./claw.js?v=43', 'clawView'], lotto: ['./lotto.js?v=43', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -455,10 +455,29 @@ go(location.hash.slice(1) || 'home');
 /* ---------------- 배경 음악 설정 (M 키 또는 표지 메뉴의 ♪) ---------------- */
 function openBgm() {
   const c = bgm.getCfg();
-  $('#bgRows').innerHTML = bgm.SLOTS.map((s) => `<label class="bgRow"><span><b>${s.key}</b> ${s.name}${s.note ? `<small>${s.note}</small>` : ''}</span>
-    <input data-id="${s.id}" type="url" placeholder="유튜브 플레이리스트 링크" value="${(c.links[s.id] || '').replace(/"/g, '&quot;')}"><i></i></label>`).join('');
-  const check = (inp) => { const v = inp.value.trim(), L = bgm.parse(v); inp.nextElementSibling.textContent = !v ? '' : L ? (L.list ? '✓ 플레이리스트' : '✓ 영상 1개 반복') : '링크를 확인해 주세요'; inp.nextElementSibling.className = v && !L ? 'bad' : ''; };
-  $('#bgRows').querySelectorAll('input').forEach((i) => { check(i); i.oninput = () => check(i); });
+  $('#bgRows').innerHTML = bgm.SLOTS.map((s) => `<div class="bgRow" data-id="${s.id}"><span><b>${s.key}</b> ${s.name}${s.note ? `<small>${s.note}</small>` : ''}</span>
+    <div class="bgIn"><input data-id="${s.id}" type="url" placeholder="유튜브 링크" value="${(c.links[s.id] || '').replace(/"/g, '&quot;')}"><button class="ghost bgFile" type="button">♪ 내 파일</button><input type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mov,.mp4" hidden></div>
+    <div class="bgSt"><i></i><em></em></div></div>`).join('');
+  const check = (row) => {
+    const inp = row.querySelector('input[type=url]'), i = row.querySelector('i'), em = row.querySelector('em'), f = bgm.fileName(row.dataset.id);
+    const v = inp.value.trim(), L = bgm.parse(v);
+    i.textContent = !v ? '' : L ? (L.list ? '✓ 플레이리스트' : '✓ 영상 1개 반복') + (f ? ' (파일이 우선)' : '') : '링크를 확인해 주세요'; i.className = v && !L ? 'bad' : '';
+    em.innerHTML = f ? `♪ ${esc(f)} <button class="mini bgDel" type="button">파일 빼기</button>` : '';
+    row.classList.toggle('hasFile', !!f);
+    em.querySelector('.bgDel')?.addEventListener('click', async () => { await bgm.removeFile(row.dataset.id); check(row); });
+  };
+  $('#bgRows').querySelectorAll('.bgRow').forEach((row) => {
+    const pick = row.querySelector('input[type=file]');
+    row.querySelector('input[type=url]').oninput = () => check(row);
+    row.querySelector('.bgFile').onclick = () => pick.click();
+    pick.onchange = async () => {
+      const f = pick.files[0]; if (!f) return;
+      row.querySelector('em').textContent = '넣는 중…';
+      try { await bgm.setFile(row.dataset.id, f); } catch (e) { alert('파일을 넣지 못했습니다: ' + e.message); }
+      pick.value = ''; check(row);
+    };
+    check(row);
+  });
   $('#bgVol').value = c.vol; $('#bgVolV').textContent = c.vol; $('#bgShuf').checked = !!c.shuffle;
   $('#bgNow').textContent = bgm.nowTitle() ? '지금 나오는 곡: ' + bgm.nowTitle() : '';
   $('#bgmDlg').showModal();
@@ -466,7 +485,7 @@ function openBgm() {
 $('#bgVol').oninput = () => ($('#bgVolV').textContent = $('#bgVol').value);
 $('#bgNo').onclick = () => $('#bgmDlg').close();
 $('#bgOk').onclick = () => {
-  const links = {}; $('#bgRows').querySelectorAll('input').forEach((i) => { if (i.value.trim()) links[i.dataset.id] = i.value.trim(); });
+  const links = {}; $('#bgRows').querySelectorAll('input[type=url]').forEach((i) => { if (i.value.trim()) links[i.dataset.id] = i.value.trim(); });
   bgm.setCfg({ vol: +$('#bgVol').value, shuffle: $('#bgShuf').checked, links });
   $('#bgmDlg').close();
 };
