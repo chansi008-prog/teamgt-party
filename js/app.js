@@ -1,13 +1,15 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=45';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=45';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=45';
-import * as sync from './sync.js?v=45';
-import { stars_ } from './stars.js?v=45';
-import * as bgm from './bgm.js?v=45';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=46';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=46';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=46';
+import * as sync from './sync.js?v=46';
+import { stars_ } from './stars.js?v=46';
+import * as bgm from './bgm.js?v=46';
 
 export const VERSION = '1.3';
-const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
+// 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
+const PRIZES = ['키친타올', '미용티슈', '롤티슈', '물티슈', '미역세트', '전통김', '올리브유', '포도씨유', '한알육수세트', '온면'];
+const PRIZE_VER = 2;
 const KEY = 'tgt-party-v2';
 const $ = (s) => document.querySelector(s);
 const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#d9a93f', '#7b8796', '#7b5230', '#8fd14f', '#3a3f4a'];
@@ -20,6 +22,12 @@ function fresh() {
 }
 const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
 if (!saved.people) { delete saved.team; delete saved.hist; delete saved.last; delete saved.expect; saved.absent = {}; if (saved.prizes) saved.prizes.forEach((p) => (p.w = p.w.map(() => null))); }   // 예전 번호 방식 기록은 버림
+// 경품 목록이 바뀜: 아직 아무도 안 뽑았으면 새 목록으로, 뽑은 기록이 있으면 이름만 고침
+if (saved.prizes && saved.pv !== PRIZE_VER) {
+  if (saved.prizes.every((p) => p.w.every((x) => !x))) delete saved.prizes;
+  else saved.prizes.forEach((p) => { if (p.name === '로션티슈') p.name = '미용티슈'; });
+}
+saved.pv = PRIZE_VER;
 if (saved.people) saved.people = saved.people.map((p) => ({ id: +p.id, team: +p.team || 1 }));   // 예전 이름 명단의 이름은 버림
 export const S = Object.assign(fresh(), saved);
 export const save = () => localStorage.setItem(KEY, JSON.stringify(S));
@@ -275,7 +283,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=45');
+  const { raceView } = await import('./race.js?v=46');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -324,7 +332,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=45', 'wheelView'], fish: ['./fish.js?v=45', 'fishView'], claw: ['./claw.js?v=45', 'clawView'], lotto: ['./lotto.js?v=45', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=46', 'wheelView'], fish: ['./fish.js?v=46', 'fishView'], claw: ['./claw.js?v=46', 'clawView'], lotto: ['./lotto.js?v=46', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
