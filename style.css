@@ -351,3 +351,7 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 .rPaste textarea { min-height: 120px; }
 /* 호스트 사진: 바닥에서 조금 띄워 위로 */
 #host .soPhoto { bottom: 5vh; height: 73vh; }
+/* 리더 스피치: 글자를 왼쪽 벽에 바짝 (가운데는 발표자 자리) */
+.spTitle, .spSub, #spList { left: 2.4vw; }
+.spSub::after { width: 30vw; }
+#speech { background: linear-gradient(90deg, #0d1d52 0%, #07112f 22%, #02050f 45%, #000 100%); }
