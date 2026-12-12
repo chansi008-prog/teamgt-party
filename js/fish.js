@@ -1,6 +1,6 @@
 // 경품: 연못 낚시 — 번호 달린 비단잉어 중 한 마리가 낚임
-import { THREE, baseScene, goldMat, canvasTex, anim, ease, wait, rnd, pick, FONT } from './stage.js?v=33';
-import { snd } from './sound.js?v=33';
+import { THREE, baseScene, goldMat, canvasTex, labelOf, fitFont, anim, ease, wait, rnd, pick, FONT } from './stage.js?v=34';
+import { snd } from './sound.js?v=34';
 
 const PR = 6.2; // 연못 반지름
 
@@ -266,6 +266,6 @@ function tagTex(n) {
   return canvasTex(128, 128, (g, w) => {
     g.fillStyle = 'rgba(8,18,56,.88)'; g.beginPath(); g.arc(w / 2, w / 2, 58, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#f6d47a'; g.lineWidth = 7; g.stroke();
-    g.fillStyle = '#ffffff'; g.font = `900 ${String(n).length > 2 ? 46 : 60}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, w / 2 + 3);
+    const t = labelOf(n); g.fillStyle = '#ffffff'; fitFont(g, t, 60, 104); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, w / 2 + 3);
   });
 }

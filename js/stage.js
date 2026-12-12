@@ -81,16 +81,26 @@ export function canvasTex(w, h, draw) {
   return t;
 }
 
-// 번호 공 무늬: 구 UV에서 u=0.25(+z쪽)와 u=0.75에 번호
+// 경품 공·물고기·캡슐·룰렛에 쓰는 이름 (app.js가 정함: id → 이름)
+export let labelOf = (n) => String(n);
+export function setLabeler(f) { labelOf = f; }
+// 글씨가 maxW 안에 들어오도록 크기를 줄임
+export function fitFont(g, text, size, maxW, weight = 900, font = FONT) {
+  let s = size; g.font = `${weight} ${s}px ${font}`;
+  while (s > 12 && g.measureText(text).width > maxW) { s -= 2; g.font = `${weight} ${s}px ${font}`; }
+  return s;
+}
+// 번호 공 무늬: 구 UV에서 u=0.25(+z쪽)와 u=0.75에 번호(또는 이름)
 export function ballTex(n, base = '#ffffff', ink = '#13204a', band = null) {
   return canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     if (band) { g.fillStyle = band; g.fillRect(0, h * 0.18, w, h * 0.64); }
     for (const u of [0.25, 0.75]) {
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.ellipse(u * w, h / 2, 62, 78, 0, 0, Math.PI * 2); g.fill();
+      const long = String(n).length > 2;
+      g.beginPath(); g.ellipse(u * w, h / 2, long ? 100 : 62, 78, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = ink;
-      g.font = `900 ${String(n).length > 2 ? 54 : 76}px ${FONT}`;
+      fitFont(g, String(n), long ? 64 : 76, long ? 190 : 116);
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(String(n), u * w, h / 2 + 4);
     }

@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>2026 팀GT Farewell Party</title>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
@@ -38,42 +38,60 @@
   </div>
   <!-- 진행자용 메뉴: 평소엔 숨김. 마우스를 화면 아래쪽으로 내리거나 화면을 누르면 나타남. 숫자키로 바로 이동 -->
   <nav class="menu">
-    <button data-go="teams"><strong>조 배정</strong><small id="mTeams">입장하는 대로 바로 배정</small><em class="k">8</em></button>
-    <button data-go="board"><strong>조 현황</strong><small id="mBoard">입구에서 뽑는 대로 실시간</small><em class="k">2</em></button>
+    <button data-go="teams"><strong>조 안내</strong><small id="mTeams">이름으로 내 조 찾기</small><em class="k">8</em></button>
+    <button data-go="board"><strong>조 현황</strong><small id="mBoard">조별 명단</small><em class="k">2</em></button>
     <button data-go="order"><strong>발표 순서</strong><small id="mOrder">7개 조 자동차 레이스</small><em class="k">3</em></button>
     <button data-go="speech"><strong>스피치</strong><small>리더 2분 → 스폰서</small><em class="k">4</em></button>
     <button data-go="prize"><strong>경품 추첨</strong><small id="mPrize">룰렛 · 낚시 · 인형 뽑기 · 추첨기</small><em class="k">6</em></button>
   </nav>
   <button id="mBgm" class="mini" title="배경 음악 설정 (M)">♪ 배경 음악</button>
-  <div id="ver">v3.3</div>
+  <div id="ver">v3.4</div>
 </section>
 
-<!-- 조 배정 -->
-<section id="teams" class="screen game">
-  <div id="tBoard"></div>
-  <div class="tCtl">
-    <button id="tIn" class="gold huge">입장 <b>8</b>번</button>
-    <div class="tKey">스페이스바나 Enter를 눌러도 됩니다</div>
-    <div class="tRow">
-      <span id="tCount" class="info"></span>
-      <button id="tUndo" class="ghost sm">마지막 취소</button>
-    </div>
+<!-- 조 안내 (입구 태블릿): 이름을 치면 몇 조인지 -->
+<section id="teams" class="screen">
+  <div class="gWrap">
+    <div class="gKick">TEAM GT · FAREWELL PARTY</div>
+    <h2 class="gTitle">내 조 찾기</h2>
+    <div class="gBox"><input id="gQ" type="search" placeholder="이름을 입력하세요" autocomplete="off" autocorrect="off" spellcheck="false"><button id="gClear" class="ghost sm">지우기</button></div>
+    <div id="gRes"></div>
+  </div>
+  <div class="gFoot">
+    <span id="gCount"></span>
+    <button id="gEdit" class="ghost sm">명단 편집</button>
     <details class="tSet"><summary>설정</summary>
-      <label>다음 번호 <input id="tNext" type="number" min="8"></label>
-      <label>예상 인원 <input id="tExp" type="number" min="8" max="300"> <small>조장 포함</small></label>
-      <label>조 수 <input id="tTeams" type="number" min="2" max="12"></label>
-      <button id="tReset" class="ghost sm">처음부터 다시</button>
       <label>연결 코드 <input id="tCode" type="text" inputmode="numeric" maxlength="6" style="width:84px"></label>
+      <button id="tReset" class="ghost sm">명단 모두 지우기</button>
       <span class="syncInfo"></span>
     </details>
   </div>
 </section>
 
-<!-- 조 배정 현황 (대회장 화면): 입구 태블릿 결과가 실시간으로 -->
+<!-- 조 현황 (대회장 화면): 조별 이름, 명단을 고치면 실시간으로 -->
 <section id="board" class="screen">
   <div id="bBoard"></div>
-  <div class="bFoot"><span id="bCount"></span><span class="syncInfo"></span></div>
+  <div class="bFoot"><span id="bCount"></span><button id="bEdit" class="mini">명단 편집</button><span class="syncInfo"></span></div>
 </section>
+
+<!-- 조원 명단 편집 -->
+<dialog id="rosterDlg">
+  <h3>조원 명단 <small id="rCount"></small></h3>
+  <div class="rAdd">
+    <input id="rName" placeholder="이름" autocomplete="off">
+    <select id="rTeam"></select>
+    <label><input id="rLead" type="checkbox"> 조장</label>
+    <button id="rAddBtn" class="gold">추가</button>
+    <span class="sp"></span>
+    <label class="rTn">조 수 <input id="rTeamsN" type="number" min="2" max="12"></label>
+  </div>
+  <div id="rList"></div>
+  <details class="rPaste"><summary>명단 한꺼번에 붙여넣기</summary>
+    <p class="peHelp">한 줄에 한 명씩 이름과 조를 적어 주세요. 예) <b>홍길동 3</b> · <b>김영희, 3조, 조장</b> · <b>5조 박철수</b> · 엑셀에서 이름·조 두 칸을 복사해 붙여도 됩니다.</p>
+    <textarea id="rText" rows="7" placeholder="홍길동 1&#10;김영희 1 조장&#10;박철수 2"></textarea>
+    <div class="dlgBtns" style="justify-content:flex-start"><button id="rReplace">이 명단으로 바꾸기</button><button id="rAppend" class="ghost">지금 명단 뒤에 추가</button></div>
+  </details>
+  <div class="dlgBtns"><button id="rClose">닫기</button></div>
+</dialog>
 
 <!-- 발표 순서 -->
 <section id="order" class="screen game">
@@ -140,6 +158,6 @@
 <div id="loading">불러오는 중…</div>
 <div id="rotate"><div><svg viewBox="0 0 48 48" width="64" height="64"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 30a14 14 0 0 1-10 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 37l3 3-3 3" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>휴대폰을 <b>가로</b>로 돌려 주세요</p><small>노트북·큰 화면용으로 만들었습니다</small></div></div>
 
-<script type="module" src="js/app.js?v=33"></script>
+<script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>

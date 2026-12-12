@@ -1,8 +1,8 @@
 // 로터리 추첨기: 유리 구 안에서 공이 튀고, 튀어나옴
 //  - mode 'single' : 경품용. 번호 공 → play([n, ...]) 로 1~2개 꺼냄
 //  - mode 'entry'  : 조 배정용. 조 공(1조~7조) → show(t) 로 꺼내 보여 주고, sync(bag) 로 공 자리 맞춤
-import { THREE, baseScene, goldMat, ballTex, anim, ease, wait, rnd, toScreen } from './stage.js?v=33';
-import { snd } from './sound.js?v=33';
+import { THREE, baseScene, goldMat, ballTex, labelOf, anim, ease, wait, rnd, toScreen } from './stage.js?v=34';
+import { snd } from './sound.js?v=34';
 
 const R = 2.05;
 export const TEAM_COLORS = ['#e8402a', '#2f6bff', '#1fae5b', '#ff8a00', '#9b5cff', '#ff5fa8', '#00c2c7', '#d9a93f', '#7b8796', '#7b5230', '#8fd14f', '#3a3f4a'];
@@ -54,7 +54,7 @@ export async function lottoView({ mode = 'single', balls = [], teams = 7, bag = 
   for (const k of keys) {
     const mat = entry
       ? new THREE.MeshStandardMaterial({ map: ballTex(`${k}조`, TEAM_COLORS[(k - 1) % TEAM_COLORS.length], '#0d1b4d'), roughness: 0.22, metalness: 0.1 })
-      : new THREE.MeshStandardMaterial({ map: ballTex(k, '#ffffff', '#13204a'), roughness: 0.25, metalness: 0.05 });
+      : new THREE.MeshStandardMaterial({ map: ballTex(labelOf(k), '#ffffff', '#13204a'), roughness: 0.25, metalness: 0.05 });
     const m = new THREE.Mesh(ballGeo, mat); scene.add(m);
     const p = randIn();
     B.set(k, { mesh: m, p, v: new THREE.Vector3(), free: true, state: 'in' });

@@ -1,4 +1,4 @@
-// 입구 태블릿 ↔ 대회장 컴퓨터: 조 배정 결과를 실시간으로 함께 봄
+// 입구 태블릿 ↔ 대회장 컴퓨터: 조원 명단(현장 수정 포함)을 실시간으로 함께 봄
 // Firebase 실시간 데이터베이스 (윷판 온라인과 같은 프로젝트, teamgt/{연결 코드} 칸만 사용)
 // 인터넷이 끊겨도 앱은 그대로 돌아가고, 다시 연결되면 최신 결과를 보냄
 const CFG = {
@@ -22,7 +22,8 @@ const setStatus = (s) => { status = s; onStatus(s); };
 const obj = (v) => { if (!v) return {}; if (!Array.isArray(v)) return v; const o = {}; v.forEach((x, i) => { if (x != null) o[i] = x; }); return o; };
 const arr = (v) => (!v ? [] : Array.isArray(v) ? v.filter((x) => x != null) : Object.keys(v).sort((a, b) => a - b).map((k) => v[k]));
 export function clean(v) {
-  return { teams: v.teams, last: v.last, expect: v.expect, team: obj(v.team), absent: obj(v.absent), hist: arr(v.hist), at: v.at || 0 };
+  const people = arr(v.people).map((p) => ({ id: +p.id, name: String(p.name || ''), team: +p.team || 1, lead: !!p.lead })).filter((p) => p.name);
+  return { teams: v.teams, people, pid: v.pid || 1, absent: obj(v.absent), at: v.at || 0 };
 }
 
 export async function start(handlers) {

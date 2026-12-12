@@ -1,6 +1,6 @@
 // 경품: 인형 뽑기 기계 — 집게가 번호 캡슐을 집어 올려 배출구로
-import { THREE, baseScene, goldMat, canvasTex, plateTex, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=33';
-import { snd } from './sound.js?v=33';
+import { THREE, baseScene, goldMat, canvasTex, plateTex, labelOf, fitFont, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=34';
+import { snd } from './sound.js?v=34';
 
 const BW = 5.6, BD = 3.6;           // 안쪽 바닥 크기 (x, z)
 const FLOOR = 1.4, TOPY = 6.4;      // 바닥 높이, 천장 높이
@@ -217,8 +217,8 @@ function capTex(n, bg = '#ffffff', isTop = false) {
     const y = isTop ? h * 0.66 : h * 0.32;
     for (const u of [0.125, 0.375, 0.625, 0.875]) {
       if (isTop) { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(u * w, y, 40, 34, 0, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = '#0d1b4d'; g.font = `900 ${String(n).length > 2 ? 40 : 54}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(n), u * w, y + 2);
+      const t = labelOf(n); g.fillStyle = '#0d1b4d'; fitFont(g, t, 54, 116); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(t, u * w, y + 2);
     }
   });
 }

@@ -1,6 +1,6 @@
 // 경품: 세워진 대형 행운의 바퀴 (금빛 테두리, 전구, 핀, 딸깍이)
-import { THREE, baseScene, goldMat, canvasTex, plateTex, anim, wait, rnd, FONT, SERIF } from './stage.js?v=33';
-import { snd } from './sound.js?v=33';
+import { THREE, baseScene, goldMat, canvasTex, plateTex, labelOf, fitFont, anim, wait, rnd, FONT, SERIF } from './stage.js?v=34';
+import { snd } from './sound.js?v=34';
 
 const RAD = 3.3;
 const COLS = [['#0d1b4d', '#f6d47a'], ['#d9a93f', '#0d1b4d'], ['#1d3d9a', '#ffffff'], ['#f5efe0', '#0d1b4d']];
@@ -73,8 +73,9 @@ export async function wheelView({ pool = [] }) {
         g.strokeStyle = 'rgba(217,169,63,.9)'; g.lineWidth = 4; g.stroke();
         g.save(); g.translate(c, c); g.rotate(a0 + step / 2);
         const fs = Math.min(110, Math.max(36, step * R * 0.62));
-        g.fillStyle = fg; g.font = `900 ${fs}px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'middle';
-        g.fillText(String(list[i] ?? ''), R * 0.93, 4);
+        const t = list[i] != null ? labelOf(list[i]) : '';
+        g.fillStyle = fg; fitFont(g, t, fs, R * 0.56); g.textAlign = 'right'; g.textBaseline = 'middle';
+        g.fillText(t, R * 0.93, 4);
         g.restore();
       }
       g.fillStyle = '#d9a93f'; g.beginPath(); g.arc(c, c, R * 0.33, 0, Math.PI * 2); g.fill();
