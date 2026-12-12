@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=41';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=41';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=41';
-import * as sync from './sync.js?v=41';
-import { stars_ } from './stars.js?v=41';
-import * as bgm from './bgm.js?v=41';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=42';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=42';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=42';
+import * as sync from './sync.js?v=42';
+import { stars_ } from './stars.js?v=42';
+import * as bgm from './bgm.js?v=42';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -74,6 +74,7 @@ const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 8:
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
+  if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
   if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
   const id = KEYS[e.key]; if (id && id !== screen) { e.preventDefault(); go(id); }
 });
@@ -276,7 +277,7 @@ $('#tReset').onclick = () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=41');
+  const { raceView } = await import('./race.js?v=42');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -325,7 +326,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=41', 'wheelView'], fish: ['./fish.js?v=41', 'fishView'], claw: ['./claw.js?v=41', 'clawView'], lotto: ['./lotto.js?v=41', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=42', 'wheelView'], fish: ['./fish.js?v=42', 'fishView'], claw: ['./claw.js?v=42', 'clawView'], lotto: ['./lotto.js?v=42', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -469,5 +470,15 @@ $('#bgOk').onclick = () => {
   bgm.setCfg({ vol: +$('#bgVol').value, shuffle: $('#bgShuf').checked, links });
   $('#bgmDlg').close();
 };
+/* 표지 배경: 지난 페어웰 사진(흐리게) + 별  ↔  별만 (예전 표지). 이 기기에 기억 */
+const COVER_KEY = 'tgt-cover';
+function applyCover() {
+  const photos = (localStorage.getItem(COVER_KEY) || 'photos') === 'photos';
+  root.classList.toggle('coverPhotos', photos);
+  $('#mCover').textContent = photos ? '표지: 사진 + 별' : '표지: 별만';
+}
+function toggleCover() { localStorage.setItem(COVER_KEY, root.classList.contains('coverPhotos') ? 'stars' : 'photos'); applyCover(); }
+$('#mCover').onclick = (e) => { e.stopPropagation(); toggleCover(); };
+applyCover();
 $('#mBgm').onclick = (e) => { e.stopPropagation(); root.classList.remove('menuOn'); openBgm(); };
 bgm.play('home');

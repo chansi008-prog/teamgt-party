@@ -365,3 +365,22 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 .talkable.talk::before { opacity: 1; }
 .talkable.talk .soHead, .talkable.talk .soPhoto, .talkable.talk #stars { opacity: 0; }
 .talkable.talk .soSide { opacity: 1; }
+
+/* 표지 배경: 지난 페어웰 사진 콜라주 (흐림 + 네이비 막), 그 위에 별, 맨 위에 제목 */
+#home .cover { position: absolute; inset: 0; overflow: hidden; display: none; z-index: 0; }
+html.coverPhotos #home .cover { display: block; }
+#home #stars { z-index: 1; }
+#home .homeIn { position: relative; z-index: 2; }
+#home .menu, #mBgm, #mCover, #ver { z-index: 3; }
+.cp { position: absolute; border: .55vw solid rgba(255,255,255,.85); border-radius: 6px; box-shadow: 0 1.4vh 4vh rgba(0,0,0,.55);
+  filter: blur(1.5px) saturate(.85) brightness(.85); animation: cpDrift 26s ease-in-out infinite alternate; }
+.cp1 { width: 54vw; left: -3vw; top: 3vh; --r: -4deg; }
+.cp2 { width: 42vw; right: -3vw; top: -3vh; --r: 3.5deg; animation-delay: -7s; }
+.cp3 { width: 47vw; left: 1vw; bottom: -5vh; --r: 2.5deg; animation-delay: -13s; }
+.cp4 { width: 43vw; right: -1vw; bottom: -9vh; --r: -3deg; animation-delay: -19s; }
+@keyframes cpDrift { from { transform: rotate(var(--r)) scale(1); } to { transform: rotate(calc(var(--r) * .6)) scale(1.04) translateY(-1vh); } }
+.cShade { position: absolute; inset: 0; background:
+  radial-gradient(ellipse 46% 40% at 50% 50%, rgba(7,16,50,.9) 0%, rgba(7,16,50,.72) 55%, rgba(7,16,50,0) 100%),
+  linear-gradient(rgba(9,20,62,.55), rgba(9,20,62,.55)); }
+#mCover { position: absolute; left: 130px; bottom: 10px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+html.menuOn #mCover { opacity: 1; pointer-events: auto; }
