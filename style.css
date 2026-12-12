@@ -411,3 +411,7 @@ html.menuOn #mCover { opacity: 1; pointer-events: auto; }
 #rList { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); max-height: 58vh; }
 .rNum select { width: 50px; }
 #rNote { color: #9fe3b0; font-size: 15px; font-weight: 700; }
+
+/* 앱 안의 확인 창 */
+#askDlg { width: min(520px, 92vw); }
+#askMsg { white-space: pre-line; font-size: 18px; line-height: 1.55; margin: 4px 0 18px; }

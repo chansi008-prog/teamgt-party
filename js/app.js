@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=44';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=44';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=44';
-import * as sync from './sync.js?v=44';
-import { stars_ } from './stars.js?v=44';
-import * as bgm from './bgm.js?v=44';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=45';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=45';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=45';
+import * as sync from './sync.js?v=45';
+import { stars_ } from './stars.js?v=45';
+import * as bgm from './bgm.js?v=45';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -25,6 +25,19 @@ export const S = Object.assign(fresh(), saved);
 export const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const byId = (id) => S.people.find((p) => p.id === id);
 export const present = () => S.people.filter((p) => !S.absent[p.id]).map((p) => p.id);
+// 확인 창 (브라우저 기본 confirm/alert 대신 앱 안의 창: 어떤 브라우저에서도 똑같이 동작)
+function ask(msg, { ok = '확인', cancel = '취소' } = {}) {
+  return new Promise((res) => {
+    const d = $('#askDlg');
+    $('#askMsg').textContent = msg; $('#askOk').textContent = ok; $('#askNo').textContent = cancel;
+    $('#askNo').hidden = cancel === null;
+    const done = (v) => { d.onclose = null; d.close(); res(v); };
+    $('#askOk').onclick = () => done(true); $('#askNo').onclick = () => done(false);
+    d.onclose = () => res(false);   // Esc
+    d.showModal(); setTimeout(() => $('#askOk').focus(), 30);
+  });
+}
+const note = (msg) => ask(msg, { ok: '확인', cancel: null });
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const label = (id) => { const p = byId(id); return p ? `${p.team}조 ${p.id}번` : `${id}번 (명단에서 빠짐)`; };
 const labelHTML = (id) => { const p = byId(id); return p ? `<small>${p.team}조</small> ${p.id}<small>번</small>` : `${id}<small>번 · 명단에서 빠짐</small>`; };
@@ -73,7 +86,7 @@ document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.
 /* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상·5 스폰서 랩업·7 다과 영상은 준비 중) */
 const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 8: 'teams', 9: 'host' };
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open || $('#askDlg').open) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
   if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
   if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
@@ -194,7 +207,7 @@ $('#gQ').onkeydown = (e) => { if (e.key === 'Escape') { $('#gQ').value = ''; fin
 $('#gClear').onclick = () => { $('#gQ').value = ''; findTeam(); $('#gQ').focus(); };
 $('#tCode').onchange = () => {
   const v = $('#tCode').value.replace(/\D/g, '');
-  if (v.length !== 6) { alert('연결 코드는 숫자 6자리입니다. 입구 태블릿과 대회장 컴퓨터에 같은 코드를 넣어 주세요.'); $('#tCode').value = sync.getCode(); return; }
+  if (v.length !== 6) { note('연결 코드는 숫자 6자리입니다. 입구 태블릿과 대회장 컴퓨터에 같은 코드를 넣어 주세요.'); $('#tCode').value = sync.getCode(); return; }
   sync.setCode(v); syncInfo();
 };
 
@@ -222,16 +235,16 @@ function drawRoster() {
   $('#rList').querySelectorAll('.rNum').forEach((row) => {
     const p = byId(+row.dataset.id); if (!p) return;
     row.querySelector('.tm').onchange = (e) => { p.team = +e.target.value; changed(); drawRoster(); };
-    row.querySelector('.del').onclick = () => { if (!confirm(`${p.id}번(${p.team}조)을 명단에서 뺄까요?`)) return; S.people = S.people.filter((x) => x !== p); delete S.absent[p.id]; changed(); $('#rN').value = S.people.length; drawRoster(); };
+    row.querySelector('.del').onclick = async () => { if (!await ask(`${p.id}번(${p.team}조)을 명단에서 뺄까요?`)) return; S.people = S.people.filter((x) => x !== p); delete S.absent[p.id]; changed(); $('#rN').value = S.people.length; drawRoster(); };
   });
 }
-$('#rDeal').onclick = () => {
+$('#rDeal').onclick = async () => {
   const n = Math.floor(+$('#rN').value), t = Math.max(2, Math.min(12, Math.floor(+$('#rTeamsN').value) || 7));
-  if (!(n >= 1 && n <= 999)) { alert('인원 수를 1~999 사이로 넣어 주세요.'); $('#rN').focus(); return; }
+  if (!(n >= 1 && n <= 999)) { note('인원 수를 1~999 사이로 넣어 주세요.'); $('#rN').focus(); return; }
   const per = Math.floor(n / t), extra = n % t;
   let msg = `1~${n}번을 ${t}개 조에 랜덤으로 나눕니다.\n조별 ${per}명${extra ? ` (${extra}개 조는 ${per + 1}명)` : ''}.`;
   if (S.people.length) msg += '\n\n지금 배정은 모두 바뀝니다 (입구 태블릿에도 바로 반영).';
-  if (!confirm(msg)) return;
+  if (!await ask(msg)) return;
   if (t !== S.teams) { S.teams = t; S.order = []; }
   S.people = deal(n, t); S.pid = n + 1; S.absent = {}; $('#rNote').textContent = '배정했습니다';
   changed(); drawRoster();
@@ -247,22 +260,22 @@ $('#rTeamsN').onchange = () => {
   const v = Math.max(2, Math.min(12, Math.floor(+$('#rTeamsN').value) || 7));
   $('#rTeamsN').value = v;
   if (v === S.teams) return;
-  if (S.people.length) { alert(`조 수를 ${v}개로 바꾸려면 "랜덤 배정"을 눌러 다시 나눠 주세요.`); return; }
+  if (S.people.length) { note(`조 수를 ${v}개로 바꾸려면 "랜덤 배정"을 눌러 다시 나눠 주세요.`); return; }
   S.teams = v; S.order = []; changed(); drawRoster();
 };
 $('#rClose').onclick = () => { $('#rosterDlg').close(); refresh(); };
 $('#rosterDlg').addEventListener('close', refresh);
 $('#gEdit').onclick = openRoster;
 $('#bEdit').onclick = openRoster;
-$('#tReset').onclick = () => {
-  if (!confirm('조 배정을 모두 지울까요? (입구 태블릿·대회장 컴퓨터 모두에서 지워집니다)')) return;
+$('#tReset').onclick = async () => {
+  if (!await ask('조 배정을 모두 지울까요? (입구 태블릿·대회장 컴퓨터 모두에서 지워집니다)')) return;
   S.people = []; S.absent = {}; changed(); findTeam();
 };
 
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=44');
+  const { raceView } = await import('./race.js?v=45');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -284,7 +297,7 @@ function showOrderFinal(order) {
 }
 $('#oGo').onclick = async () => {
   if (busy || !game) return;
-  if (S.order.length && !confirm('발표 순서를 다시 정할까요?')) return;
+  if (S.order.length && !await ask('발표 순서를 다시 정할까요?')) return;
   busy = true; $('#oGo').disabled = true;
   S.order = []; save(); drawOrderBoard([]);
   const order = shuffle(Array.from({ length: S.teams }, (_, i) => i + 1));
@@ -301,7 +314,7 @@ $('#oGo').onclick = async () => {
   showOrderFinal(order);
   busy = false; $('#oGo').disabled = false; $('#oGo').textContent = '다시 하기';
 };
-$('#oReset').onclick = () => { if (!busy && confirm('발표 순서 기록을 지울까요?')) { S.order = []; save(); drawOrderBoard([]); } };
+$('#oReset').onclick = async () => { if (!busy && await ask('발표 순서 기록을 지울까요?')) { S.order = []; save(); drawOrderBoard([]); } };
 
 /* ---------------- 경품 추첨 ---------------- */
 const totalSlots = () => S.prizes.reduce((a, p) => a + p.w.length, 0);
@@ -311,7 +324,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=44', 'wheelView'], fish: ['./fish.js?v=44', 'fishView'], claw: ['./claw.js?v=44', 'clawView'], lotto: ['./lotto.js?v=44', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=45', 'wheelView'], fish: ['./fish.js?v=45', 'fishView'], claw: ['./claw.js?v=45', 'clawView'], lotto: ['./lotto.js?v=45', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -331,12 +344,12 @@ document.querySelectorAll('#pPer button').forEach((b) => (b.onclick = () => { if
 function drawPrizeList() {
   const l = $('#pList');
   l.innerHTML = S.prizes.map((p, i) => `<li data-i="${i}" class="${i === S.sel ? 'sel' : ''}${p.w.every(Boolean) ? ' done' : ''}"><div class="pn"><em>${String(i + 1).padStart(2, '0')}</em>${esc(p.name)}</div>${p.w.map((n, k) => `<div class="w${n ? ' on' : ''}" data-k="${k}">${n ? labelHTML(n) : `${k + 1}명째`}</div>`).join('')}</li>`).join('');
-  l.querySelectorAll('li').forEach((li) => (li.onclick = (e) => {
+  l.querySelectorAll('li').forEach((li) => (li.onclick = async (e) => {
     if (busy) return;
     const i = +li.dataset.i, w = e.target.closest('.w');
     if (w && S.prizes[i].w[+w.dataset.k]) {
       const n = S.prizes[i].w[+w.dataset.k];
-      if (confirm(`${label(n)} — 자리에 없나요?\n불참으로 표시하고 이 자리를 다시 뽑습니다.`)) {
+      if (await ask(`${label(n)} — 자리에 없나요?\n불참으로 표시하고 이 자리를 다시 뽑습니다.`)) {
         S.absent[n] = 1; changed(); S.prizes[i].w[+w.dataset.k] = null; S.sel = i; save(); drawPrizeList(); loadWay();
       }
       return;
@@ -368,8 +381,8 @@ $('#pGo').onclick = async () => {
   busy = false; drawPrizeList();
 };
 $('#pReset').onclick = async () => {
-  if (busy || !confirm('경품 당첨 기록을 모두 지울까요? (경품 목록과 불참 표시는 그대로)')) return;
-  if (Object.keys(S.absent).length && confirm('불참 표시도 지울까요?')) { S.absent = {}; changed(); }
+  if (busy || !await ask('경품 당첨 기록을 모두 지울까요? (경품 목록과 불참 표시는 그대로)')) return;
+  if (Object.keys(S.absent).length && await ask('불참 표시도 지울까요?')) { S.absent = {}; changed(); }
   S.prizes.forEach((p) => (p.w = p.w.map(() => null))); S.sel = 0; save(); hideCall(); drawPrizeList(); await loadWay();
 };
 document.getElementById('call').onclick = hideCall;
@@ -396,7 +409,7 @@ function drawEdit() {
   box.querySelectorAll('.peRow').forEach((row) => {
     const i = +row.dataset.i;
     row.querySelector('.nm').oninput = (e) => (edit[i].name = e.target.value);
-    row.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+    row.querySelectorAll('button').forEach((b) => (b.onclick = async () => {
       const a = b.dataset.a, e = edit[i];
       if (a === '+') e.cnt = Math.min(20, e.cnt + 1);
       if (a === '-') e.cnt = Math.max(1, e.cnt - 1);
@@ -404,7 +417,7 @@ function drawEdit() {
       if (a === 'dn' && i < edit.length - 1) [edit[i + 1], edit[i]] = [edit[i], edit[i + 1]];
       if (a === 'del') {
         const won = e.from != null ? S.prizes[e.from].w.filter(Boolean).length : 0;
-        if (won && !confirm(`"${e.name}"에 이미 당첨자 ${won}명이 있습니다. 지우면 당첨이 취소됩니다. 지울까요?`)) return;
+        if (won && !await ask(`"${e.name}"에 이미 당첨자 ${won}명이 있습니다. 지우면 당첨이 취소됩니다. 지울까요?`)) return;
         edit.splice(i, 1);
       }
       drawEdit();
@@ -415,10 +428,10 @@ $('#peAdd').onclick = () => { edit.push({ name: '', cnt: 1, from: null }); drawE
 $('#peNo').onclick = () => $('#prizeDlg').close();
 $('#peOk').onclick = async () => {
   const rows = edit.map((e) => ({ ...e, name: e.name.trim() })).filter((e) => e.name);
-  if (!rows.length) { alert('경품을 하나 이상 넣어 주세요.'); return; }
+  if (!rows.length) { note('경품을 하나 이상 넣어 주세요.'); return; }
   // 인원을 줄여서 당첨자가 밀려나는 경우 확인
   const cut = rows.filter((e) => e.from != null && S.prizes[e.from].w.filter(Boolean).length > e.cnt);
-  if (cut.length && !confirm(`${cut.map((e) => e.name).join(', ')}: 당첨 인원보다 적게 줄였습니다. 넘치는 당첨자는 취소됩니다. 계속할까요?`)) return;
+  if (cut.length && !await ask(`${cut.map((e) => e.name).join(', ')}: 당첨 인원보다 적게 줄였습니다. 넘치는 당첨자는 취소됩니다. 계속할까요?`)) return;
   S.prizes = rows.map((e) => {
     const old = e.from != null ? S.prizes[e.from].w.filter(Boolean) : [];
     return { name: e.name, w: Array.from({ length: e.cnt }, (_, k) => old[k] ?? null) };
@@ -458,7 +471,7 @@ function openBgm() {
     pick.onchange = async () => {
       const f = pick.files[0]; if (!f) return;
       row.querySelector('em').textContent = '넣는 중…';
-      try { await bgm.setFile(row.dataset.id, f); } catch (e) { alert('파일을 넣지 못했습니다: ' + e.message); }
+      try { await bgm.setFile(row.dataset.id, f); } catch (e) { note('파일을 넣지 못했습니다: ' + e.message); }
       pick.value = ''; check(row);
     };
     check(row);
