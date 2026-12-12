@@ -357,11 +357,11 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 #speech { background: linear-gradient(90deg, #0d1d52 0%, #07112f 22%, #02050f 45%, #000 100%); }
 
 /* 스폰서 말씀 시작: 사진·별·제목이 사라지고, 리더 스피치처럼 왼쪽만 살짝 밝은 어두운 화면 */
-#sponsor::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0d1d52 0%, #07112f 22%, #02050f 45%, #000 100%); opacity: 0; transition: opacity 1.5s; z-index: 1; pointer-events: none; }
-#sponsor .soHead, #sponsor .soPhoto, #sponsor #stars { transition: opacity 1.5s; }
-#sponsor .soPhoto { z-index: 1; }
-#sponsor .soHead { z-index: 3; }
-#sponsor .soSide { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity 1.5s .6s; pointer-events: none; }
-#sponsor.talk::before { opacity: 1; }
-#sponsor.talk .soHead, #sponsor.talk .soPhoto, #sponsor.talk #stars { opacity: 0; }
-#sponsor.talk .soSide { opacity: 1; }
+.talkable::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0d1d52 0%, #07112f 22%, #02050f 45%, #000 100%); opacity: 0; transition: opacity 1.5s; z-index: 1; pointer-events: none; }
+.talkable .soHead, .talkable .soPhoto, .talkable #stars { transition: opacity 1.5s; }
+.talkable .soPhoto { z-index: 1; }
+.talkable .soHead { z-index: 3; }
+.talkable .soSide { position: absolute; inset: 0; z-index: 2; opacity: 0; transition: opacity 1.5s .6s; pointer-events: none; }
+.talkable.talk::before { opacity: 1; }
+.talkable.talk .soHead, .talkable.talk .soPhoto, .talkable.talk #stars { opacity: 0; }
+.talkable.talk .soSide { opacity: 1; }
