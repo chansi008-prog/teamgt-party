@@ -349,3 +349,5 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 .rPaste { margin-top: 12px; }
 .rPaste summary { cursor: pointer; color: var(--gold2); font-weight: 700; }
 .rPaste textarea { min-height: 120px; }
+/* 호스트 사진: 바닥에서 조금 띄워 위로 */
+#host .soPhoto { bottom: 5vh; height: 73vh; }
