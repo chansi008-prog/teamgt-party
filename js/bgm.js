@@ -4,6 +4,7 @@
 const KEY = 'tgt-bgm-v1';
 export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0' },
+  { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔 · 비우면 음악 없음' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 표지 음악을 이어서' },
   { id: 'speech', name: '리더 스피치', key: '4', note: '비우면 앱의 캐논' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔 · 비우면 음악 없음' },

@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=34';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=34';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=34';
-import * as sync from './sync.js?v=34';
-import { stars_ } from './stars.js?v=34';
-import * as bgm from './bgm.js?v=34';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=35';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=35';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=35';
+import * as sync from './sync.js?v=35';
+import { stars_ } from './stars.js?v=35';
+import * as bgm from './bgm.js?v=35';
 
 export const VERSION = '1.3';
 const PRIZES = ['키친타올', '온면', '한알육수세트', '전통김', '올리브유', '포도씨유', '미역세트', '물티슈', '로션티슈', '롤티슈'];
@@ -47,11 +47,11 @@ async function go(id) {
   if (id !== 'speech') { spMusic?.stop(); spMusic = null; }
   setView(null);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
-  document.body.className = id === 'home' ? 'home' : id === 'speech' || id === 'sponsor' ? 'speechMode' : id === 'prize' ? 'prizeMode' : '';
+  document.body.className = id === 'home' ? 'home' : id === 'speech' || id === 'sponsor' || id === 'host' ? 'speechMode' : id === 'prize' ? 'prizeMode' : '';
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
-  stars_(id === 'home' || id === 'sponsor', $('#' + id));
+  stars_(id === 'home' || id === 'sponsor' || id === 'host', $('#' + id));
   if (id === 'home') { homeInfo(); root.classList.remove('menuOn'); }
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
@@ -60,7 +60,8 @@ async function go(id) {
   if (id === 'board') drawBoard();
   // 배경 음악: 표지·조 현황·경품·스피치는 화면별 유튜브, 레이스는 앱의 록 리프, 조 배정(입구 태블릿)은 없음
   // 스폰서 스피치: 리더 스피치 음악은 끄고, 등장 음악이 있으면 그것만 한 번
-  if (id === 'sponsor') { spMusic?.stop(); spMusic = null; if (bgm.ownLink('sponsor')) bgm.play('sponsor', true, true); else bgm.stop(); }
+  // 호스트 소개도 같은 방식 (호스트 등장 음악)
+  if (id === 'sponsor' || id === 'host') { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
   else if (id === 'speech') { if (bgm.hasLink(id)) { spMusic?.stop(); spMusic = null; bgm.play(id); } else { bgm.stop(); spMusic ||= speechMusic('canon'); } }
   else if (id === 'order' || id === 'teams') bgm.stop();
   else bgm.play(id);
@@ -68,7 +69,7 @@ async function go(id) {
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.classList.remove('menuOn'); go(b.dataset.go); }));
 
 /* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상·5 스폰서 랩업·7 다과 영상은 준비 중) */
-const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 8: 'teams' };
+const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 8: 'teams', 9: 'host' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
@@ -148,6 +149,7 @@ function spSet(i) {
 addEventListener('keydown', (e) => {
   if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const next = ['Space', 'ArrowRight', 'ArrowDown', 'Enter'].includes(e.code), prev = ['ArrowLeft', 'ArrowUp'].includes(e.code);
+  if (screen === 'host') { if (next) { e.preventDefault(); bgm.stop(3000); } return; }   // 스페이스바 = 등장 음악 서서히 끄기
   if (screen === 'sponsor') {   // ← 리더 스피치 마지막 조로, 스페이스바 = 음악 서서히 끄기 (스폰서님 말씀 시작)
     if (prev) { e.preventDefault(); go('speech'); }
     if (next) { e.preventDefault(); bgm.stop(3000); spMusic?.stop(); spMusic = null; }
@@ -265,7 +267,7 @@ $('#tReset').onclick = () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=34');
+  const { raceView } = await import('./race.js?v=35');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -314,7 +316,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=34', 'wheelView'], fish: ['./fish.js?v=34', 'fishView'], claw: ['./claw.js?v=34', 'clawView'], lotto: ['./lotto.js?v=34', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=35', 'wheelView'], fish: ['./fish.js?v=35', 'fishView'], claw: ['./claw.js?v=35', 'clawView'], lotto: ['./lotto.js?v=35', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
