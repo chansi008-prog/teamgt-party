@@ -22,7 +22,7 @@ const setStatus = (s) => { status = s; onStatus(s); };
 const obj = (v) => { if (!v) return {}; if (!Array.isArray(v)) return v; const o = {}; v.forEach((x, i) => { if (x != null) o[i] = x; }); return o; };
 const arr = (v) => (!v ? [] : Array.isArray(v) ? v.filter((x) => x != null) : Object.keys(v).sort((a, b) => a - b).map((k) => v[k]));
 export function clean(v) {
-  const people = arr(v.people).map((p) => ({ id: +p.id, name: String(p.name || ''), team: +p.team || 1, lead: !!p.lead })).filter((p) => p.name);
+  const people = arr(v.people).map((p) => ({ id: +p.id, team: +p.team || 1 })).filter((p) => p.id > 0);   // 번호와 조만 (이름 없음)
   return { teams: v.teams, people, pid: v.pid || 1, absent: obj(v.absent), at: v.at || 0 };
 }
 

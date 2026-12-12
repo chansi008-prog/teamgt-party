@@ -396,3 +396,18 @@ html.menuOn #mCover { opacity: 1; pointer-events: auto; }
 .bgSt em { font-style: normal; color: #9fe3b0; font-size: 13px; }
 .bgSt .bgDel { margin-left: 8px; font-size: 12px; padding: 2px 8px; }
 .bgRow.hasFile .bgIn input[type=url] { opacity: .55; }
+
+/* 번호 방식: 인원·조 편집 */
+.rAdd .rTn input { width: 76px; font-size: 18px; padding: 6px 8px; border-radius: 8px; border: 0; text-align: center; }
+#rList { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.rNums { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.rNum { display: flex; align-items: center; gap: 3px; background: rgba(255,255,255,.07); border-radius: 8px; padding: 3px 4px 3px 8px; }
+.rNum b { font-size: 17px; min-width: 1.6em; text-align: right; font-variant-numeric: tabular-nums; color: #fff; }
+.rNum select { font-size: 12px; padding: 2px; border-radius: 6px; }
+.rNum .del { font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid #6b78a8; background: transparent; color: #b9c5ee; }
+.gCard .nm small, #gRes.one .nm small { font-size: .45em; margin-left: 3px; color: rgba(255,255,255,.75); }
+#gQ { text-align: center; letter-spacing: .08em; }
+#rosterDlg { width: min(1180px, 96vw); }
+#rList { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); max-height: 58vh; }
+.rNum select { width: 50px; }
+#rNote { color: #9fe3b0; font-size: 15px; font-weight: 700; }
