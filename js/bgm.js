@@ -10,7 +10,7 @@ export const SLOTS = [
   { id: 'board', name: '조 현황', key: '2', note: '비우면 앞 화면 음악이 계속' },
   { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '→ 다음 조로 넘기면 켜지고 스페이스바로 끔 · 끊긴 곳부터 이어서' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
-  { id: 'prize', name: '경품 추첨', key: '6' },
+  { id: 'prize', name: '경품 추첨', key: '6', note: '4곡 반복 · 다른 화면의 70% 음량 · 당첨 팡파르 때 거의 끔' },
   { id: 'snack', name: '다과 시간', key: '7', note: '표지(입장 중)와 같은 재즈 12곡 · 입장 때 멈춘 곳부터 이어서' },
 ];
 // 앱 기본 곡 (공유마당 기증 저작물). 파일을 바꿀 때는 이름도 바꿈 (같은 이름이면 기기에 저장된 옛 곡이 계속 나옴)
@@ -21,6 +21,7 @@ const LOUNGE = [G("Salut d'Amour", 'lounge-salut-damour.m4a'), G('Nocturne', 'lo
   G('On Wings of Song', 'lounge-wings-of-song.m4a'), G('June', 'lounge-june.m4a'), G('Waves of the Danube', 'lounge-danube.m4a'), G('The Happy Farmer', 'lounge-happy-farmer.m4a')];
 export const BUNDLED = {
   home: LOUNGE,
+  prize: [G('Funky Action', 'prize-funky-action.mp3'), G('Luv', 'prize-luv.m4a'), G('Retro', 'prize-retro.m4a'), G('Lost Planet', 'prize-lost-planet.m4a')],
   host: [G('Opening', 'opening.mp3')],
   sponsor: [G('Dreams', 'dreams.mp3')],
   snack: LOUNGE,
@@ -153,7 +154,9 @@ function onState(e) {
   if (e.data === 1 && !want) player.pauseVideo();
 }
 function onErr(e) { console.warn('bgm error', e.data); if (cur?.list) try { player.nextVideo(); } catch (x) {} }
-const target = () => (muted ? 0 : ducked ? cfg.vol * 0.25 : cfg.vol);
+// 화면별 음량 배율: 경품 추첨은 진행 멘트·축하음이 잘 들리게 70%
+const GAIN = { prize: 0.7 };
+const target = () => (muted ? 0 : cfg.vol * (GAIN[curScreen] ?? 1) * (ducked ? 0.1 : 1));
 function fadeTo(v, ms, done) {
   clearInterval(fadeT); const from = vol, t0 = performance.now();
   fadeT = setInterval(() => {
@@ -223,10 +226,10 @@ export function stop(ms = 1200) {
   want = false; remember();
   fadeTo(0, ms, () => { if (!want) { try { player.pauseVideo(); } catch (e) {} } });
 }
-// 경품 당첨 축하음이 날 때 잠깐 작게
+// 경품 당첨 팡파르가 날 때: 순식간에 거의 끄고(10%), ms 뒤 천천히 원래 음량으로
 export function duck(ms = 6000) {
   if (!cur || !want) return;
-  ducked = true; fadeTo(target(), 300);
+  ducked = true; fadeTo(target(), 100);
   clearTimeout(duckT); duckT = setTimeout(() => { ducked = false; if (want) fadeTo(target(), 1500); }, ms);
 }
 export function mute(m) { muted = m; if (cur && want) fadeTo(target(), 400); }

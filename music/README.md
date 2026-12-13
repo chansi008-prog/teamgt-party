@@ -1,7 +1,7 @@
 # 앱 기본 곡
 
 모두 공유마당(한국저작권위원회) 곡입니다. 라운지(lounge-*) 11곡은 **CC BY**(출처 표시: 한국저작권위원회, 공유마당), 나머지는 **기증 저작물 · 자유이용**(조건 없음)입니다.
-라운지 곡은 용량을 줄이려고 128kbps AAC(m4a)로 바꿔 넣었습니다.
+m4a 파일은 용량을 줄이려고 128kbps AAC로 바꿔 넣었습니다.
 곡을 바꿀 때는 파일 이름도 바꾸고 `js/bgm.js`의 `BUNDLED`를 고칩니다 (같은 이름이면 기기에 저장된 옛 곡이 계속 나옴).
 
 | 화면 | 파일 | 곡 | 저작자 | 출처 |
@@ -16,6 +16,10 @@
 | 〃 | team-experience.mp3 | Experience | 김성원 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073702 |
 | 〃 | team-rocking.mp3 | Rocking | 김현정 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073795 |
 | 〃 | team-warrior.mp3 | Warrior | 김현정 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073800 |
+| 경품 추첨 (6) | prize-funky-action.mp3 | Funky Action | 김재성 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073738 |
+| 〃 | prize-luv.m4a | Luv | 윤제휘 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073902 |
+| 〃 | prize-retro.m4a | Retro | 유민규 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073872 |
+| 〃 | prize-lost-planet.m4a | Lost Planet | 김성원 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073721 |
 | 표지(입장 중, 0)·다과 시간 (7), 7번째 | snack-fall.mp3 | Fall | 서지현 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073859 |
 
 ### 라운지 목록 (표지·다과 시간, 이 순서로) — CC BY, 저작권자 한국저작권위원회, 출처 공유마당
