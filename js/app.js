@@ -58,11 +58,14 @@ const teamState = () => ({ teams: S.teams, people: S.people, pid: S.pid, absent:
 const changed = () => { save(); sync.push(teamState()); };
 
 /* ---------------- 화면 이동 ---------------- */
-let screen = 'home', game = null, busy = false, spMusic = null;
+let screen = 'home', game = null, busy = false, spMusic = null, boardFrom = '';
 const TITLES = { board: '조 현황', teams: '조 안내', order: '발표 순서', prize: '경품 추첨' };
 const root = document.documentElement;
-async function go(id) {
+// back: 조 현황에서 보던 화면으로 돌아감 → 그 화면의 음악·말씀 중(어두운 화면) 상태를 그대로 둠
+async function go(id, back = false) {
   if (busy) return;
+  if (id === 'board' && screen !== 'board') boardFrom = screen === 'home' ? '' : screen;
+  $('#bHome').textContent = id === 'board' && boardFrom ? '← 돌아가기' : '처음으로';
   unlock();
   hideCall();
   game?.leave?.(); game = null;
@@ -73,8 +76,9 @@ async function go(id) {
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
-  stars_(id === 'home' || id === 'sponsor' || id === 'host' || id === 'snack', $('#' + id));
-  $('#sponsor').classList.remove('talk'); $('#host').classList.remove('talk');
+  const talking = back && $('#' + id).classList.contains('talk');
+  stars_(!talking && (id === 'home' || id === 'sponsor' || id === 'host' || id === 'snack'), $('#' + id));
+  if (!back && id !== 'board') { $('#sponsor').classList.remove('talk'); $('#host').classList.remove('talk'); }   // 조 현황을 거쳐 돌아올 때는 말씀 중 화면 그대로
   if (id === 'home') { homeInfo(); root.classList.remove('menuOn'); }
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
@@ -85,7 +89,8 @@ async function go(id) {
   // 리더 스피치: 들어오면 1조 입장 음악 (→ 다음 조 = 앞 조 퇴장 + 다음 조 입장 음악, 스페이스바 = 끄기)
   // 스폰서 스피치: 리더 스피치 음악은 끄고, 등장 음악이 있으면 그것만 한 번 (8조 퇴장 + 스폰서님 입장)
   // 호스트 소개도 같은 방식 (호스트 등장 음악)
-  if (id === 'sponsor' || id === 'host') { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
+  if (back) {}   // 돌아갈 때는 음악을 건드리지 않음 (조 현황에서 앞 화면 음악이 계속 나왔으므로)
+  else if (id === 'sponsor' || id === 'host') { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
   else if (id === 'speech') spOn();
   else if (id === 'order' || id === 'teams') bgm.stop();
   else if (id === 'board' && !bgm.ownLink('board')) {}   // 조 현황(잠깐 확인): 따로 넣은 곡이 없으면 앞 화면 음악이 끊기지 않고 계속
@@ -99,6 +104,8 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open || $('#askDlg').open) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
   if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
+  // 조 현황: ESC·← ·Backspace 또는 보던 화면의 숫자 = 보던 화면으로 돌아가기
+  if (screen === 'board' && boardFrom && (['Escape', 'ArrowLeft', 'Backspace'].includes(e.key) || KEYS[e.key] === boardFrom)) { e.preventDefault(); e.stopImmediatePropagation(); go(boardFrom, true); return; }
   if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
   const id = KEYS[e.key]; if (id && id !== screen) { e.preventDefault(); go(id); }
 });
@@ -110,7 +117,7 @@ addEventListener('pointermove', (e) => { wake(); if (screen === 'home' && e.poin
 addEventListener('pointerdown', () => { wake(); bgm.kick(); if (screen === 'home') showMenu(6000); }, { passive: true, capture: true });
 addEventListener('keydown', () => { wake(); bgm.kick(); });
 wake();
-$('#bHome').onclick = () => go('home');
+$('#bHome').onclick = () => (screen === 'board' && boardFrom ? go(boardFrom, true) : go('home'));
 $('#bFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 const sndBtn = () => ($('#bSnd').textContent = soundOn ? '소리 켬' : '소리 끔');
 $('#bSnd').onclick = () => { setSound(!soundOn); bgm.mute(!soundOn); sndBtn(); };
