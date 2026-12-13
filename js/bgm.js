@@ -2,23 +2,28 @@
 // 링크는 이 기기(localStorage)에만 저장. 유튜브 계정은 이 브라우저에 로그인된 것을 그대로 씀
 // 인터넷이 안 되거나 링크가 없으면 조용히 넘어감 (스피치 화면은 앱의 캐논으로 대신)
 // 내 음악 파일(mp3 등)도 화면마다 넣을 수 있음: 이 맥북 브라우저(IndexedDB)에만 저장, 인터넷 불필요·광고 없음. 파일이 링크보다 우선
-// 앱 기본 곡(music/): 공유마당 '기증 저작물'(누구나 자유 이용)만 넣음. 순서: 내 파일 > 유튜브 링크 > 앱 기본 곡
+// 앱 기본 곡(music/): 공유마당 '기증 저작물'·CC BY(출처 표시, music/README.md) 곡. 순서: 내 파일 > 유튜브 링크 > 앱 기본 곡
 const KEY = 'tgt-bgm-v1';
 export const SLOTS = [
-  { id: 'home', name: '표지 (입장 중)', key: '0' },
+  { id: 'home', name: '표지 (입장 중)', key: '0', note: '재즈 12곡 · 다과 시간과 같은 목록, 멈춘 곳부터 이어서' },
   { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 앞 화면 음악이 계속' },
   { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '→ 다음 조로 넘기면 켜지고 스페이스바로 끔 · 끊긴 곳부터 이어서' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'prize', name: '경품 추첨', key: '6' },
-  { id: 'snack', name: '다과 시간', key: '7', note: '반복' },
+  { id: 'snack', name: '다과 시간', key: '7', note: '표지(입장 중)와 같은 재즈 12곡 · 입장 때 멈춘 곳부터 이어서' },
 ];
 // 앱 기본 곡 (공유마당 기증 저작물). 파일을 바꿀 때는 이름도 바꿈 (같은 이름이면 기기에 저장된 옛 곡이 계속 나옴)
 const G = (n, f) => ({ name: n, f: 'music/' + f });
+// 입장 중(표지)·다과 시간이 함께 쓰는 라운지 목록 (클래식을 재즈로, 약 37분). 같은 목록이라 멈춘 곳부터 이어짐
+const LOUNGE = [G("Salut d'Amour", 'lounge-salut-damour.m4a'), G('Nocturne', 'lounge-nocturne.m4a'), G('Ave Maria', 'lounge-ave-maria.m4a'), G('Je Te Veux', 'lounge-je-te-veux.m4a'),
+  G('The Swan', 'lounge-swan.m4a'), G('Serenade', 'lounge-serenade.m4a'), G('Fall', 'snack-fall.mp3'), G('Liebestraum', 'lounge-liebestraum.m4a'),
+  G('On Wings of Song', 'lounge-wings-of-song.m4a'), G('June', 'lounge-june.m4a'), G('Waves of the Danube', 'lounge-danube.m4a'), G('The Happy Farmer', 'lounge-happy-farmer.m4a')];
 export const BUNDLED = {
+  home: LOUNGE,
   host: [G('Opening', 'opening.mp3')],
   sponsor: [G('Dreams', 'dreams.mp3')],
-  snack: [G('Fall', 'snack-fall.mp3')],
+  snack: LOUNGE,
   speech: [G('Higher', 'team-higher.mp3'), G('Find My Way', 'team-find-my-way.mp3'), G("Don't Give Up The Fight", 'team-dont-give-up.mp3'), G('Make It Happen', 'team-make-it-happen.mp3'),
     G('BEGINNING', 'team-beginning.mp3'), G('Experience', 'team-experience.mp3'), G('Rocking', 'team-rocking.mp3'), G('Warrior', 'team-warrior.mp3')],
 };
@@ -35,9 +40,12 @@ const blobs = {};
 const fileUrl = (f) => (blobs[f] ||= fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete blobs[f]; console.warn('bgm', e); return null; }));
 export const bundledNames = (id) => (BUNDLED[id] || []).map((b) => b.name);
 // 앱을 열고 잠시 뒤 기본 곡을 모두 미리 받아 둠 (행사장에서 인터넷이 끊겨도 나오게). 목록에 없는 옛 곡은 기기에서 지움
+// 휴대폰·태블릿(터치 화면)은 라운지 목록(약 33MB)을 미리 받지 않고 틀 때만 받음 → 확인용으로 여는 분들 데이터 절약
+const phone = matchMedia('(pointer: coarse)').matches;
 setTimeout(() => {
-  const all = Object.values(BUNDLED).flat().map((b) => b.f);
-  (async () => { for (const f of all) await fetch(f).then((r) => r.blob()).catch(() => {}); })();
+  const all = [...new Set(Object.values(BUNDLED).flat().map((b) => b.f))];
+  const pre = phone ? all.filter((f) => !LOUNGE.some((b) => b.f === f)) : all;
+  (async () => { for (const f of pre) await fetch(f).then((r) => r.blob()).catch(() => {}); })();
   window.caches?.open('tgt-music').then((c) => c.keys().then((ks) => ks.forEach((k) => { if (!all.some((f) => new URL(f, location.href).href === k.url)) c.delete(k); }))).catch(() => {});
 }, 4000);
 export const getCfg = () => cfg;
@@ -100,7 +108,7 @@ export function parse(url) {
 function srcOwn(id) {
   if (files[id]) return { url: 'file:' + id, tracks: [{ name: files[id].name, url: files[id].url }] };
   const L = parse(cfg.links[id] || ''); if (L) return { url: cfg.links[id], ...L };
-  if (BUNDLED[id]) return { url: 'app:' + id, tracks: BUNDLED[id] };
+  if (BUNDLED[id]) return { url: 'app:' + (BUNDLED[id] === LOUNGE ? 'lounge' : id), tracks: BUNDLED[id] };   // 같은 목록이면 이어 듣기 위치도 하나
   return null;
 }
 const srcFor = srcOwn;
@@ -203,6 +211,7 @@ async function loadTrack(t, skipped = 0) {
   const c = cur, n = ++loadN, T = c.tracks[c.i];
   const src = T.url || await fileUrl(T.f);
   if (n !== loadN || cur !== c) return;
+  if (src && c.tracks.length > 1) { const nx = c.tracks[(c.i + 1) % c.tracks.length]; if (nx.f) setTimeout(() => fileUrl(nx.f), 5000); }   // 다음 곡을 미리 받아 둠 (곡 사이 끊김 없게)
   if (!src) { if (!c.once && skipped < c.tracks.length - 1) { c.i = (c.i + 1) % c.tracks.length; loadTrack(0, skipped + 1); } return; }   // 못 받은 곡은 건너뜀 (한 바퀴까지)
   const go = () => { if (cur !== c) return; try { au.currentTime = t; } catch (e) {} if (want) au.play().catch(() => {}); };
   if (au.src !== src) { au.src = src; au.addEventListener('loadedmetadata', go, { once: true }); au.load(); } else go();
