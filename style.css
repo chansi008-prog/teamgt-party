@@ -35,8 +35,9 @@ body.home #bHome, body.home #barTitle { visibility: hidden; }
 #home::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(246,212,122,.9) 0 1.2px, transparent 2px), radial-gradient(circle, rgba(246,212,122,.5) 0 1px, transparent 1.6px); background-size: 160px 140px, 90px 110px; background-position: 10px 20px, 50px 70px; opacity: .45; pointer-events: none; animation: tw 6s ease-in-out infinite alternate; }
 #snack { background: radial-gradient(ellipse at 50% 35%, #1a3a9a 0%, #0b1a4a 45%, #050b24 100%); overflow: hidden; }
 #snack::before { content: ""; position: absolute; inset: 18px; border: 1.5px solid rgba(217,169,63,.6); pointer-events: none; }
-#snack #stars { position: absolute; inset: 0; z-index: 0; }
-#snack .homeIn { z-index: 1; }
+#snack .cover { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+#snack #stars { z-index: 1; }
+#snack .homeIn { z-index: 2; }
 @keyframes tw { to { opacity: .2; background-position: 14px 26px, 46px 64px; } }
 .homeIn { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .crown { width: 74px; color: var(--gold2); filter: drop-shadow(0 0 10px rgba(246,212,122,.6)); }
@@ -44,7 +45,7 @@ body.home #bHome, body.home #barTitle { visibility: hidden; }
 h1 { margin: 10px 0 0; line-height: 1; display: flex; flex-direction: column; align-items: center; }
 h1 .y, h1 .fw { background: var(--goldtxt); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
 h1 .y { font-size: clamp(40px, 7vh, 80px); font-weight: 900; }
-h1 .fw { font-family: var(--serif); font-style: italic; font-size: clamp(56px, 11vh, 130px); font-weight: 700; margin-top: .05em; }
+h1 .fw { font-family: var(--serif); font-style: italic; font-size: clamp(56px, 11vh, 130px); font-weight: 700; margin-top: .05em; padding: 0 .08em .2em; margin-bottom: -.2em; }   /* 아래 여백: 글자색을 배경으로 칠해서 J·y 꼬리가 잘리지 않게 */
 .rule { display: flex; align-items: center; gap: 14px; color: var(--gold2); margin: 26px 0 30px; }
 .rule i { width: 160px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .rule i:last-child { transform: scaleX(-1); }
