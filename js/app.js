@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=46';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=46';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=46';
-import * as sync from './sync.js?v=46';
-import { stars_ } from './stars.js?v=46';
-import * as bgm from './bgm.js?v=46';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=47';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=47';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=47';
+import * as sync from './sync.js?v=47';
+import { stars_ } from './stars.js?v=47';
+import * as bgm from './bgm.js?v=47';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -69,11 +69,11 @@ async function go(id) {
   if (id !== 'speech') { spMusic?.stop(); spMusic = null; }
   setView(null);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
-  document.body.className = id === 'home' ? 'home' : id === 'speech' || id === 'sponsor' || id === 'host' ? 'speechMode' : id === 'prize' ? 'prizeMode' : '';
+  document.body.className = id === 'home' ? 'home' : id === 'snack' ? 'snackMode' : id === 'speech' || id === 'sponsor' || id === 'host' ? 'speechMode' : id === 'prize' ? 'prizeMode' : '';
   $('#barTitle').textContent = TITLES[id] || '';
   $('#tags').innerHTML = '';
   screen = id;
-  stars_(id === 'home' || id === 'sponsor' || id === 'host', $('#' + id));
+  stars_(id === 'home' || id === 'sponsor' || id === 'host' || id === 'snack', $('#' + id));
   $('#sponsor').classList.remove('talk'); $('#host').classList.remove('talk');
   if (id === 'home') { homeInfo(); root.classList.remove('menuOn'); }
   if (id === 'teams') await enterTeams();
@@ -82,17 +82,18 @@ async function go(id) {
   if (id === 'speech') enterSpeech();
   if (id === 'board') drawBoard();
   // 배경 음악: 표지·조 현황·경품·스피치는 화면별 유튜브, 레이스는 앱의 록 리프, 조 배정(입구 태블릿)은 없음
-  // 스폰서 스피치: 리더 스피치 음악은 끄고, 등장 음악이 있으면 그것만 한 번
+  // 리더 스피치: 들어오면 1조 입장 음악 (→ 다음 조 = 앞 조 퇴장 + 다음 조 입장 음악, 스페이스바 = 끄기)
+  // 스폰서 스피치: 리더 스피치 음악은 끄고, 등장 음악이 있으면 그것만 한 번 (8조 퇴장 + 스폰서님 입장)
   // 호스트 소개도 같은 방식 (호스트 등장 음악)
   if (id === 'sponsor' || id === 'host') { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
-  else if (id === 'speech') { if (bgm.hasLink(id)) { spMusic?.stop(); spMusic = null; bgm.play(id); } else { bgm.stop(); spMusic ||= speechMusic('canon'); } }
+  else if (id === 'speech') spOn();
   else if (id === 'order' || id === 'teams') bgm.stop();
   else bgm.play(id);
 }
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.classList.remove('menuOn'); go(b.dataset.go); }));
 
-/* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상·5 스폰서 랩업·7 다과 영상은 준비 중) */
-const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 8: 'teams', 9: 'host' };
+/* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상은 준비 중) */
+const KEYS = { 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 7: 'snack', 8: 'teams', 9: 'host' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open || $('#askDlg').open) return;
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
@@ -170,11 +171,19 @@ function spSet(i) {
   S.spAt = Math.max(0, Math.min(li.length - 1, i)); save();
   li.forEach((el, k) => { el.classList.toggle('now', k === S.spAt); el.classList.toggle('done', k < S.spAt); });
 }
+// 리더 스피치 음악: 조가 오가는 동안만. 앱 기본 곡(없으면 앱의 캐논)을 끊긴 곳부터 이어서
+function spOn() {
+  if (bgm.hasLink('speech')) { spMusic?.stop(); spMusic = null; bgm.play('speech'); }
+  else { bgm.stop(); spMusic ||= speechMusic('canon'); }
+}
+function spOff() { bgm.stop(2500); spMusic?.stop(); spMusic = null; }
+const spIsOn = () => bgm.isOn() || !!spMusic;
 // 스폰서·호스트 화면: 말씀 시작이면 사진·별·큰 제목이 사라지고 어두운 화면 (사람에게 빛이 비치지 않게), 다시 누르면 사진
+// 스폰서: 다시 누르면(말씀 끝, 퇴장) 등장 음악을 처음부터 한 번 더
 function talkToggle(id) {
   const el = $('#' + id), talk = el.classList.toggle('talk');
   if (talk) { bgm.stop(3000); spMusic?.stop(); spMusic = null; setTimeout(() => { if (screen === id && el.classList.contains('talk')) stars_(false); }, 1600); }
-  else stars_(true, el);
+  else { stars_(true, el); if (id === 'sponsor' && bgm.ownLink(id)) bgm.play(id, true, true); }
 }
 addEventListener('keydown', (e) => {
   if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -189,7 +198,8 @@ addEventListener('keydown', (e) => {
   }
   if (screen !== 'speech') return;
   const last = $('#spList').querySelectorAll('li').length - 1;
-  if (next) { e.preventDefault(); if (S.spAt >= last) go('sponsor'); else spSet(S.spAt + 1); }   // 마지막 조 다음 = 스폰서 스피치
+  if (e.code === 'Space') { e.preventDefault(); if (spIsOn()) spOff(); else spOn(); return; }   // 스페이스바 = 음악 끄기(스피치 시작) ↔ 다시 켜기
+  if (next) { e.preventDefault(); if (S.spAt >= last) go('sponsor'); else { spSet(S.spAt + 1); spOn(); } }   // → 다음 조 = 입장 음악. 마지막 조 다음 = 스폰서 스피치
   if (prev) { e.preventDefault(); spSet(S.spAt - 1); }
 });
 
@@ -283,7 +293,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=46');
+  const { raceView } = await import('./race.js?v=47');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -332,7 +342,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=46', 'wheelView'], fish: ['./fish.js?v=46', 'fishView'], claw: ['./claw.js?v=46', 'clawView'], lotto: ['./lotto.js?v=46', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=47', 'wheelView'], fish: ['./fish.js?v=47', 'fishView'], claw: ['./claw.js?v=47', 'clawView'], lotto: ['./lotto.js?v=47', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -467,7 +477,8 @@ function openBgm() {
   const check = (row) => {
     const inp = row.querySelector('input[type=url]'), i = row.querySelector('i'), em = row.querySelector('em'), f = bgm.fileName(row.dataset.id);
     const v = inp.value.trim(), L = bgm.parse(v);
-    i.textContent = !v ? '' : L ? (L.list ? '✓ 플레이리스트' : '✓ 영상 1개 반복') + (f ? ' (파일이 우선)' : '') : '링크를 확인해 주세요'; i.className = v && !L ? 'bad' : '';
+    const B = bgm.bundledNames(row.dataset.id);
+    i.textContent = !v ? (!f && B.length ? '앱 기본 곡: ' + (B.length > 3 ? B.slice(0, 3).join(', ') + ` 외 ${B.length - 3}곡` : B.join(', ')) : '') : L ? (L.list ? '✓ 플레이리스트' : '✓ 영상 1개 반복') + (f ? ' (파일이 우선)' : '') : '링크를 확인해 주세요'; i.className = v && !L ? 'bad' : '';
     em.innerHTML = f ? `♪ ${esc(f)} <button class="mini bgDel" type="button">파일 빼기</button>` : '';
     row.classList.toggle('hasFile', !!f);
     em.querySelector('.bgDel')?.addEventListener('click', async () => { await bgm.removeFile(row.dataset.id); check(row); });

@@ -2,24 +2,44 @@
 // 링크는 이 기기(localStorage)에만 저장. 유튜브 계정은 이 브라우저에 로그인된 것을 그대로 씀
 // 인터넷이 안 되거나 링크가 없으면 조용히 넘어감 (스피치 화면은 앱의 캐논으로 대신)
 // 내 음악 파일(mp3 등)도 화면마다 넣을 수 있음: 이 맥북 브라우저(IndexedDB)에만 저장, 인터넷 불필요·광고 없음. 파일이 링크보다 우선
+// 앱 기본 곡(music/): 공유마당 '기증 저작물'(누구나 자유 이용)만 넣음. 순서: 내 파일 > 유튜브 링크 > 앱 기본 곡
 const KEY = 'tgt-bgm-v1';
 export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0' },
-  { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔 · 비우면 음악 없음' },
+  { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 표지 음악을 이어서' },
-  { id: 'speech', name: '리더 스피치', key: '4', note: '비우면 앱의 캐논' },
-  { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔 · 비우면 음악 없음' },
+  { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '→ 다음 조로 넘기면 켜지고 스페이스바로 끔 · 끊긴 곳부터 이어서' },
+  { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'prize', name: '경품 추첨', key: '6' },
-  { id: 'snack', name: '다과·영상', key: '7', note: '화면 준비 중' },
+  { id: 'snack', name: '다과 시간', key: '7', note: '반복' },
 ];
-// 스폰서 등장 음악 임시 곡 (확인용, 사용자가 곡을 고르면 설정에서 바꿈): 슈트라우스 '차라투스트라는 이렇게 말했다' 도입부
+// 앱 기본 곡 (공유마당 기증 저작물). 파일을 바꿀 때는 이름도 바꿈 (같은 이름이면 기기에 저장된 옛 곡이 계속 나옴)
+const G = (n, f) => ({ name: n, f: 'music/' + f });
+export const BUNDLED = {
+  host: [G('Opening', 'opening.mp3')],
+  sponsor: [G('Dreams', 'dreams.mp3')],
+  snack: [G('Fall', 'snack-fall.mp3')],
+  speech: [G('Higher', 'team-higher.mp3'), G('Find My Way', 'team-find-my-way.mp3'), G("Don't Give Up The Fight", 'team-dont-give-up.mp3'), G('Make It Happen', 'team-make-it-happen.mp3'),
+    G('BEGINNING', 'team-beginning.mp3'), G('Experience', 'team-experience.mp3'), G('Rocking', 'team-rocking.mp3'), G('Warrior', 'team-warrior.mp3')],
+};
+// 예전에 확인용으로 넣어 두었던 스폰서 임시 곡(유튜브 '차라투스트라') → 앱 기본 곡 Dreams가 나오도록 지움
 const SPONSOR_TRY = 'https://www.youtube.com/watch?v=AWwUEvii0Dw';
 let cfg = load();
 function load() {
   let c; try { c = { vol: 60, shuffle: false, links: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { c = { vol: 60, shuffle: false, links: {} }; }
-  if (!c.sTry) { c.links = { ...c.links }; if (!c.links.sponsor) c.links.sponsor = SPONSOR_TRY; c.sTry = 1; }   // 처음 한 번만 넣어 둠 (지우면 다시 안 생김)
+  if (c.links?.sponsor === SPONSOR_TRY) { c.links = { ...c.links }; delete c.links.sponsor; }
   return c;
 }
+/* 앱 기본 곡: 한 번 받아 두면 기기에 저장(sw.js의 음악 칸, 앱을 고쳐도 다시 받지 않음). 재생은 통째로 받은 파일로 (사파리 구간 요청 문제 없음) */
+const blobs = {};
+const fileUrl = (f) => (blobs[f] ||= fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch((e) => { delete blobs[f]; console.warn('bgm', e); return null; }));
+export const bundledNames = (id) => (BUNDLED[id] || []).map((b) => b.name);
+// 앱을 열고 잠시 뒤 기본 곡을 모두 미리 받아 둠 (행사장에서 인터넷이 끊겨도 나오게). 목록에 없는 옛 곡은 기기에서 지움
+setTimeout(() => {
+  const all = Object.values(BUNDLED).flat().map((b) => b.f);
+  (async () => { for (const f of all) await fetch(f).then((r) => r.blob()).catch(() => {}); })();
+  window.caches?.open('tgt-music').then((c) => c.keys().then((ks) => ks.forEach((k) => { if (!all.some((f) => new URL(f, location.href).href === k.url)) c.delete(k); }))).catch(() => {});
+}, 4000);
 export const getCfg = () => cfg;
 
 /* ---------- 내 음악 파일 (이 기기 브라우저에만 저장) ---------- */
@@ -50,9 +70,9 @@ export async function removeFile(id) {
 }
 const au = new Audio(); au.preload = 'auto';
 export const _au = au;   // 시험용
-au.onended = () => { if (cur?.file) want = false; };   // 등장 음악(한 번만)이 끝나면 그만. 반복은 au.loop
+// 한 곡이 끝나면: 등장 음악(한 번만)은 그만, 여러 곡이면 다음 곡 (한 곡 반복은 au.loop)
+au.onended = () => { if (!cur?.tracks) return; if (cur.once) { want = false; return; } if (cur.tracks.length > 1) { cur.i = (cur.i + 1) % cur.tracks.length; loadTrack(0); } };
 export function setCfg(c) {
-  c.sTry = 1;
   const old = want && cur ? cur.url : '';
   cfg = c; localStorage.setItem(KEY, JSON.stringify(c));
   if (!curScreen) return;
@@ -76,10 +96,12 @@ export function parse(url) {
   if (/^[\w-]{11}$/.test(url)) return { video: url };
   return null;
 }
-// 화면의 음악: 내 파일 > 유튜브 링크. 조 현황이 비어 있으면 표지 것을 이어서
+// 화면의 음악: 내 파일 > 유튜브 링크 > 앱 기본 곡. 조 현황이 비어 있으면 표지 것을 이어서
 function srcOwn(id) {
-  if (files[id]) return { url: 'file:' + id, file: files[id].url, name: files[id].name };
-  const L = parse(cfg.links[id] || ''); return L ? { url: cfg.links[id], ...L } : null;
+  if (files[id]) return { url: 'file:' + id, tracks: [{ name: files[id].name, url: files[id].url }] };
+  const L = parse(cfg.links[id] || ''); if (L) return { url: cfg.links[id], ...L };
+  if (BUNDLED[id]) return { url: 'app:' + id, tracks: BUNDLED[id] };
+  return null;
 }
 const srcFor = (id) => srcOwn(id) || (id === 'board' ? srcOwn('home') : null);
 export const hasLink = (id) => !!srcFor(id);
@@ -116,8 +138,8 @@ function getPlayer() {
 let cur = null, curScreen = '', want = false, fadeT = 0, vol = 0, duckT = 0, ducked = false, muted = false;
 const pos = {};   // 링크별 이어 듣기 위치 {i, t}
 function onState(e) {
-  if (e.data === 1 && (!want || cur?.file)) { player.pauseVideo(); return; }
-  if (!cur || cur.file) return;
+  if (e.data === 1 && (!want || cur?.tracks)) { player.pauseVideo(); return; }
+  if (!cur || cur.tracks) return;
   if (e.data === 0 && cur.once) { want = false; return; }   // 등장 음악: 한 번 끝나면 그만
   if (e.data === 0 && cur.video) { player.seekTo(0, true); player.playVideo(); }   // 영상 1개 = 반복
   if (e.data === 1 && !want) player.pauseVideo();
@@ -128,12 +150,12 @@ function fadeTo(v, ms, done) {
   clearInterval(fadeT); const from = vol, t0 = performance.now();
   fadeT = setInterval(() => {
     const k = Math.min(1, (performance.now() - t0) / ms); vol = from + (v - from) * k;
-    if (cur?.file) au.volume = Math.max(0, Math.min(1, vol / 100));
+    if (cur?.tracks) au.volume = Math.max(0, Math.min(1, vol / 100));
     else try { player?.setVolume(Math.round(vol)); } catch (e) {}
     if (k >= 1) { clearInterval(fadeT); done?.(); }
   }, 50);
 }
-function remember() { if (!cur || cur.once) return; if (cur.file) { pos[cur.url] = { t: au.currentTime }; return; } if (!player) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
+function remember() { if (!cur || cur.once) return; if (cur.tracks) { pos[cur.url] = { i: cur.i, t: au.currentTime }; return; } if (!player) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
 
 // 화면이 바뀔 때마다 호출. 그 화면에 링크가 있으면 틀고, 없으면 서서히 멈춤
 // once: 등장 음악처럼 처음부터 한 번만 (반복·이어 듣기 없음)
@@ -145,14 +167,13 @@ export async function play(id, force = false, once = false) {
   if (!S) { stop(); return false; }
   const url = S.url, L = S;
   if (!force && cur && cur.url === url && want) { fadeTo(target(), 800); return true; }
-  if (S.file) {   // 내 파일
+  if (S.tracks) {   // 내 파일 · 앱 기본 곡 (여러 곡이면 차례로)
     const startF = () => {
       remember();
-      if (cur && !cur.file) try { player?.pauseVideo(); } catch (e) {}
-      cur = { url, once, file: S.file, name: S.name }; want = true; vol = 0; au.volume = 0; au.loop = !once;
-      const t = once ? 0 : pos[url]?.t || 0;
-      const go = () => { try { au.currentTime = t; } catch (e) {} au.play().catch(() => {}); };
-      if (au.src !== S.file) { au.src = S.file; au.addEventListener('loadedmetadata', go, { once: true }); au.load(); } else go();
+      if (cur && !cur.tracks) try { player?.pauseVideo(); } catch (e) {}
+      const at = once ? null : pos[url];
+      cur = { url, once, tracks: S.tracks, i: (at?.i || 0) % S.tracks.length }; want = true; vol = 0; au.volume = 0; au.loop = !once && S.tracks.length === 1;
+      loadTrack(at?.t || 0);
       fadeTo(target(), once ? 400 : 2500);
     };
     if (cur && want) fadeTo(0, 900, startF); else startF();
@@ -163,7 +184,7 @@ export async function play(id, force = false, once = false) {
   if (curScreen !== id) return false;
   const start = () => {
     remember();
-    if (cur?.file) au.pause();
+    if (cur?.tracks) au.pause();
     cur = { url, once, ...L }; want = true; vol = 0; p.setVolume(0);
     const at = once ? null : pos[url];
     if (L.list) {
@@ -176,8 +197,19 @@ export async function play(id, force = false, once = false) {
   if (cur && want) fadeTo(0, 900, start); else start();
   return true;
 }
+// 지금 곡(cur.i)을 t초부터. 받는 동안 다른 곡으로 바뀌었으면 그만
+let loadN = 0;
+async function loadTrack(t, skipped = 0) {
+  const c = cur, n = ++loadN, T = c.tracks[c.i];
+  const src = T.url || await fileUrl(T.f);
+  if (n !== loadN || cur !== c) return;
+  if (!src) { if (!c.once && skipped < c.tracks.length - 1) { c.i = (c.i + 1) % c.tracks.length; loadTrack(0, skipped + 1); } return; }   // 못 받은 곡은 건너뜀 (한 바퀴까지)
+  const go = () => { if (cur !== c) return; try { au.currentTime = t; } catch (e) {} if (want) au.play().catch(() => {}); };
+  if (au.src !== src) { au.src = src; au.addEventListener('loadedmetadata', go, { once: true }); au.load(); } else go();
+}
+export const isOn = () => !!(cur && want);
 export function stop(ms = 1200) {
-  if (cur?.file) { want = false; remember(); fadeTo(0, ms, () => { if (!want) au.pause(); }); return; }
+  if (cur?.tracks) { want = false; remember(); fadeTo(0, ms, () => { if (!want) au.pause(); }); return; }
   if (!cur || !player) { cur = null; return; }
   want = false; remember();
   fadeTo(0, ms, () => { if (!want) { try { player.pauseVideo(); } catch (e) {} } });
@@ -190,5 +222,5 @@ export function duck(ms = 6000) {
 }
 export function mute(m) { muted = m; if (cur && want) fadeTo(target(), 400); }
 // 브라우저는 첫 클릭·키 전에는 소리를 막음 → 그때 다시 재생
-export function kick() { if (cur?.file) { if (want && au.paused) au.play().catch(() => {}); return; } if (cur && want && player) { try { if (player.getPlayerState() !== 1) player.playVideo(); } catch (e) {} } }
-export const nowTitle = () => { if (cur?.file) return cur.name; try { return player?.getVideoData?.().title || ''; } catch (e) { return ''; } };
+export function kick() { if (cur?.tracks) { if (want && au.paused) au.play().catch(() => {}); return; } if (cur && want && player) { try { if (player.getPlayerState() !== 1) player.playVideo(); } catch (e) {} } }
+export const nowTitle = () => { if (cur?.tracks) return cur.tracks[cur.i]?.name || ''; try { return player?.getVideoData?.().title || ''; } catch (e) { return ''; } };
