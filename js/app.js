@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=47';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=47';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=47';
-import * as sync from './sync.js?v=47';
-import { stars_ } from './stars.js?v=47';
-import * as bgm from './bgm.js?v=47';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=48';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=48';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=48';
+import * as sync from './sync.js?v=48';
+import { stars_ } from './stars.js?v=48';
+import * as bgm from './bgm.js?v=48';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -66,7 +66,7 @@ async function go(id) {
   unlock();
   hideCall();
   game?.leave?.(); game = null;
-  if (id !== 'speech') { spMusic?.stop(); spMusic = null; }
+  if (id !== 'speech' && id !== 'board') { spMusic?.stop(); spMusic = null; }   // 조 현황은 앞 화면 음악을 그대로
   setView(null);
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
   document.body.className = id === 'home' ? 'home' : id === 'snack' ? 'snackMode' : id === 'speech' || id === 'sponsor' || id === 'host' ? 'speechMode' : id === 'prize' ? 'prizeMode' : '';
@@ -88,6 +88,7 @@ async function go(id) {
   if (id === 'sponsor' || id === 'host') { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
   else if (id === 'speech') spOn();
   else if (id === 'order' || id === 'teams') bgm.stop();
+  else if (id === 'board' && !bgm.ownLink('board')) {}   // 조 현황(잠깐 확인): 따로 넣은 곡이 없으면 앞 화면 음악이 끊기지 않고 계속
   else bgm.play(id);
 }
 document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.classList.remove('menuOn'); go(b.dataset.go); }));
@@ -293,7 +294,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=47');
+  const { raceView } = await import('./race.js?v=48');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -342,7 +343,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=47', 'wheelView'], fish: ['./fish.js?v=47', 'fishView'], claw: ['./claw.js?v=47', 'clawView'], lotto: ['./lotto.js?v=47', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=48', 'wheelView'], fish: ['./fish.js?v=48', 'fishView'], claw: ['./claw.js?v=48', 'clawView'], lotto: ['./lotto.js?v=48', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

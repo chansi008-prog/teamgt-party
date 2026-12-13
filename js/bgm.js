@@ -7,7 +7,7 @@ const KEY = 'tgt-bgm-v1';
 export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0' },
   { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔' },
-  { id: 'board', name: '조 현황', key: '2', note: '비우면 표지 음악을 이어서' },
+  { id: 'board', name: '조 현황', key: '2', note: '비우면 앞 화면 음악이 계속' },
   { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '→ 다음 조로 넘기면 켜지고 스페이스바로 끔 · 끊긴 곳부터 이어서' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'prize', name: '경품 추첨', key: '6' },
@@ -60,13 +60,13 @@ export async function setFile(id, file) {
   if (files[id]) URL.revokeObjectURL(files[id].url);
   files[id] = { name: file.name, url: URL.createObjectURL(file) };
   navigator.storage?.persist?.().catch(() => {});
-  if (curScreen && (curScreen === id || curScreen === 'board')) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor');
+  if (curScreen && curScreen === id) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor');
 }
 export async function removeFile(id) {
   await store('readwrite', (s) => s.delete(id));
   if (files[id]) URL.revokeObjectURL(files[id].url);
   delete files[id];
-  if (curScreen && (curScreen === id || curScreen === 'board')) { if (srcFor(curScreen)) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor'); else stop(); }
+  if (curScreen && curScreen === id) { if (srcFor(curScreen)) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor'); else stop(); }
 }
 const au = new Audio(); au.preload = 'auto';
 export const _au = au;   // 시험용
@@ -96,14 +96,14 @@ export function parse(url) {
   if (/^[\w-]{11}$/.test(url)) return { video: url };
   return null;
 }
-// 화면의 음악: 내 파일 > 유튜브 링크 > 앱 기본 곡. 조 현황이 비어 있으면 표지 것을 이어서
+// 화면의 음악: 내 파일 > 유튜브 링크 > 앱 기본 곡. 조 현황이 비어 있으면 app.js가 앞 화면 음악을 그대로 둠
 function srcOwn(id) {
   if (files[id]) return { url: 'file:' + id, tracks: [{ name: files[id].name, url: files[id].url }] };
   const L = parse(cfg.links[id] || ''); if (L) return { url: cfg.links[id], ...L };
   if (BUNDLED[id]) return { url: 'app:' + id, tracks: BUNDLED[id] };
   return null;
 }
-const srcFor = (id) => srcOwn(id) || (id === 'board' ? srcOwn('home') : null);
+const srcFor = srcOwn;
 export const hasLink = (id) => !!srcFor(id);
 export const ownLink = (id) => !!srcOwn(id);
 
