@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>2026 팀GT Farewell Party</title>
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
@@ -50,7 +50,7 @@
   </nav>
   <button id="mBgm" class="mini" title="배경 음악 설정 (M)">♪ 배경 음악</button>
   <button id="mCover" class="mini" title="표지 배경 바꾸기 (B)"></button>
-  <div id="ver">v5.1</div>
+  <div id="ver">v5.2</div>
 </section>
 
 <!-- 조 안내 (입구 태블릿): 번호를 치면 몇 조인지 -->
@@ -152,8 +152,11 @@
       </div>
     </div>
     <button id="pGo" class="gold big">뽑기</button>
+    <button id="pAllBtn" class="ghost">당첨자 전체 보기 <small>(L)</small></button>
     <button id="pReset" class="ghost">경품 기록 지우기</button>
   </aside>
+  <!-- 당첨자 전체 명단: 마지막 경품까지 뽑으면 자동으로, 또는 버튼·L 키 -->
+  <div id="pAll"><div class="paIn"><div class="paKick">FAREWELL PARTY · LUCKY DRAW</div><h2 class="paTitle">경품 당첨자</h2><div class="rule"><i></i><b>✦</b><i></i></div><div id="paGrid"></div><div class="paFoot">아무 곳이나 누르거나 ESC · L 키로 닫기</div></div></div>
   <dialog id="prizeDlg">
     <h3>경품 편집</h3>
     <p class="peHelp">이름과 당첨 인원을 고치고, 순서를 바꾸거나 품목을 추가·삭제하세요. 위에서부터 차례로 뽑습니다.</p>
@@ -179,6 +182,6 @@
 <div id="loading">불러오는 중…</div>
 <div id="rotate"><div><svg viewBox="0 0 48 48" width="64" height="64"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 30a14 14 0 0 1-10 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 37l3 3-3 3" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>휴대폰을 <b>가로</b>로 돌려 주세요</p><small>노트북·큰 화면용으로 만들었습니다</small></div></div>
 
-<script type="module" src="js/app.js?v=51"></script>
+<script type="module" src="js/app.js?v=52"></script>
 </body>
 </html>

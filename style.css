@@ -423,3 +423,27 @@ html.menuOn #mCover { opacity: 1; pointer-events: auto; }
 /* 앱 안의 확인 창 */
 #askDlg { width: min(520px, 92vw); }
 #askMsg { white-space: pre-line; font-size: 18px; line-height: 1.55; margin: 4px 0 18px; }
+
+/* 경품 당첨자 전체 명단 (대회장 화면) */
+#pAll { position: absolute; inset: 0; z-index: 60; display: none; place-items: center; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 40%, rgba(22,40,108,.97), rgba(4,9,30,.98) 70%); }
+#pAll.on { display: grid; animation: paIn .6s ease-out; }
+@keyframes paIn { from { opacity: 0; } to { opacity: 1; } }
+.paIn { width: min(1500px, 92vw); text-align: center; }
+.paKick { font-family: var(--serif); letter-spacing: .35em; color: var(--gold2); font-size: clamp(13px, 1.8vh, 20px); }
+.paTitle { margin: .6vh 0 0; font-size: clamp(34px, 6.4vh, 72px); font-weight: 800; background: var(--goldtxt); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#pAll .rule { justify-content: center; margin: .6vh auto 2.6vh; }
+#paGrid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 5), auto); gap: 1.4vh 2.4vw; text-align: left; }
+.paRow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 1.3vh 22px; border-radius: 14px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(217,169,63,.45); opacity: 0; animation: paRow .5s ease-out forwards; animation-delay: var(--d); }
+@keyframes paRow { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.paRow em { font-style: normal; font-family: var(--serif); color: var(--gold2); font-size: clamp(16px, 2.4vh, 26px); }
+.paRow b { font-size: clamp(20px, 3.2vh, 36px); color: #fff; font-weight: 800; white-space: nowrap; }
+.paRow span { display: flex; gap: 10px; }
+.paRow span i { font-style: normal; font-size: clamp(20px, 3.1vh, 34px); font-weight: 800; color: #1a1405; background: var(--goldtxt); border-radius: 10px; padding: .1em .45em; white-space: nowrap; }
+.paRow span i small { font-size: .62em; margin-right: 3px; }
+.paRow span i.no { background: rgba(255,255,255,.1); color: rgba(255,255,255,.45); }
+.paRow.part { border-color: rgba(255,255,255,.18); }
+.paFoot { margin-top: 2.4vh; font-size: 13px; color: rgba(255,255,255,.45); }
+html.idle .paFoot { opacity: 0; }
+#pAllBtn small { opacity: .6; font-size: .8em; }

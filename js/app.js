@@ -1,10 +1,10 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=51';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=51';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=51';
-import * as sync from './sync.js?v=51';
-import { stars_ } from './stars.js?v=51';
-import * as bgm from './bgm.js?v=51';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=52';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=52';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=52';
+import * as sync from './sync.js?v=52';
+import { stars_ } from './stars.js?v=52';
+import * as bgm from './bgm.js?v=52';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -83,6 +83,7 @@ async function go(id, back = false) {
   if (id === 'teams') await enterTeams();
   if (id === 'order') await enterOrder();
   if (id === 'prize') await enterPrize();
+  $('#pAll')?.classList.remove('on');
   if (id === 'speech') enterSpeech();
   if (id === 'board') drawBoard();
   // 배경 음악: 표지·조 현황·경품·스피치는 화면별 유튜브, 레이스는 앱의 록 리프, 조 배정(입구 태블릿)은 없음
@@ -106,6 +107,8 @@ addEventListener('keydown', (e) => {
   if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
   // 조 현황: ESC·← ·Backspace 또는 보던 화면의 숫자 = 보던 화면으로 돌아가기
   if (screen === 'board' && boardFrom && (['Escape', 'ArrowLeft', 'Backspace'].includes(e.key) || KEYS[e.key] === boardFrom)) { e.preventDefault(); e.stopImmediatePropagation(); go(boardFrom, true); return; }
+  if (screen === 'prize' && allOn() && (e.key === 'Escape' || e.key === 'l' || e.key === 'L' || e.key === 'ㅣ')) { e.preventDefault(); hideAll(); return; }
+  if (screen === 'prize' && !busy && (e.key === 'l' || e.key === 'L' || e.key === 'ㅣ')) { e.preventDefault(); hideCall(); showAll(); return; }
   if (e.key === 'Escape' || e.key === '0') { if (screen !== 'home') { e.preventDefault(); go('home'); } return; }
   const id = KEYS[e.key]; if (id && id !== screen) { e.preventDefault(); go(id); }
 });
@@ -171,7 +174,7 @@ function enterSpeech() {
   const order = S.order.length ? S.order : fullBag();
   S.spAt = Math.min(S.spAt || 0, order.length - 1);
   $('#spList').innerHTML = order.map((t, i) => `<li data-i="${i}"><b>${i + 1}</b><span>${t}조</span></li>`).join('');
-  $('#spList').querySelectorAll('li').forEach((li) => (li.onclick = () => spSet(+li.dataset.i)));
+  $('#spList').querySelectorAll('li').forEach((li) => (li.onclick = () => { spSet(+li.dataset.i); if (spIsOn()) spOn(); }));
   spSet(S.spAt);
 }
 function spSet(i) {
@@ -179,9 +182,9 @@ function spSet(i) {
   S.spAt = Math.max(0, Math.min(li.length - 1, i)); save();
   li.forEach((el, k) => { el.classList.toggle('now', k === S.spAt); el.classList.toggle('done', k < S.spAt); });
 }
-// 리더 스피치 음악: 조가 오가는 동안만. 앱 기본 곡(없으면 앱의 캐논)을 끊긴 곳부터 이어서
+// 리더 스피치 음악: 조가 오가는 동안만. 발표 순서마다 다른 곡(1번째 조 = 1번 곡 …), 같은 조로 돌아오면 그 곡을 끊긴 곳부터
 function spOn() {
-  if (bgm.hasLink('speech')) { spMusic?.stop(); spMusic = null; bgm.play('speech'); }
+  if (bgm.hasLink('speech')) { spMusic?.stop(); spMusic = null; bgm.play('speech', false, false, S.spAt); }
   else { bgm.stop(); spMusic ||= speechMusic('canon'); }
 }
 function spOff() { bgm.stop(2500); spMusic?.stop(); spMusic = null; }
@@ -208,7 +211,7 @@ addEventListener('keydown', (e) => {
   const last = $('#spList').querySelectorAll('li').length - 1;
   if (e.code === 'Space') { e.preventDefault(); if (spIsOn()) spOff(); else spOn(); return; }   // 스페이스바 = 음악 끄기(스피치 시작) ↔ 다시 켜기
   if (next) { e.preventDefault(); if (S.spAt >= last) go('sponsor'); else { spSet(S.spAt + 1); spOn(); } }   // → 다음 조 = 입장 음악. 마지막 조 다음 = 스폰서 스피치
-  if (prev) { e.preventDefault(); spSet(S.spAt - 1); }
+  if (prev) { e.preventDefault(); spSet(S.spAt - 1); if (spIsOn()) spOn(); }   // ← 앞 조: 음악이 나오는 중이면 그 조의 곡으로
 });
 
 /* ---------------- 조 안내 (입구 태블릿): 번호를 치면 몇 조인지 크게 ----------------
@@ -301,7 +304,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=51');
+  const { raceView } = await import('./race.js?v=52');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -350,7 +353,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=51', 'wheelView'], fish: ['./fish.js?v=51', 'fishView'], claw: ['./claw.js?v=51', 'clawView'], lotto: ['./lotto.js?v=51', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=52', 'wheelView'], fish: ['./fish.js?v=52', 'fishView'], claw: ['./claw.js?v=52', 'clawView'], lotto: ['./lotto.js?v=52', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -405,11 +408,24 @@ $('#pGo').onclick = async () => {
   call(`${p.name} 당첨`, ns.map((n) => labelHTML(n)).join('<i class="dot">·</i>'), '', { win: true });
   if (p.w.every(Boolean)) { const nx = S.prizes.findIndex((q) => !q.w.every(Boolean)); if (nx >= 0) S.sel = nx; save(); }
   busy = false; drawPrizeList();
+  // 마지막 경품까지 다 뽑았으면: 축하가 끝난 뒤 당첨자 전체 명단
+  if (S.prizes.every((q) => q.w.every(Boolean))) setTimeout(() => { if (screen === 'prize' && !busy) { hideCall(); showAll(); } }, 6500);
 };
+/* 당첨자 전체 명단 (대회장 화면용) */
+function showAll() {
+  $('#paGrid').innerHTML = S.prizes.map((p, i) => `<div class="paRow${p.w.every(Boolean) ? '' : ' part'}" style="--d:${i * 70}ms"><em>${String(i + 1).padStart(2, '0')}</em><b>${esc(p.name)}</b>
+    <span>${p.w.map((n) => (n ? `<i>${labelHTML(n)}</i>` : '<i class="no">—</i>')).join('')}</span></div>`).join('');
+  $('#paGrid').style.setProperty('--rows', Math.ceil(S.prizes.length / 2));
+  $('#pAll').classList.remove('on'); void $('#pAll').offsetWidth; $('#pAll').classList.add('on');
+}
+const hideAll = () => $('#pAll').classList.remove('on');
+const allOn = () => $('#pAll').classList.contains('on');
+$('#pAllBtn').onclick = () => { if (!busy) { hideCall(); showAll(); } };
+$('#pAll').onclick = hideAll;
 $('#pReset').onclick = async () => {
   if (busy || !await ask('경품 당첨 기록을 모두 지울까요? (경품 목록과 불참 표시는 그대로)')) return;
   if (Object.keys(S.absent).length && await ask('불참 표시도 지울까요?')) { S.absent = {}; changed(); }
-  S.prizes.forEach((p) => (p.w = p.w.map(() => null))); S.sel = 0; save(); hideCall(); drawPrizeList(); await loadWay();
+  S.prizes.forEach((p) => (p.w = p.w.map(() => null))); S.sel = 0; save(); hideCall(); hideAll(); drawPrizeList(); await loadWay();
 };
 document.getElementById('call').onclick = hideCall;
 

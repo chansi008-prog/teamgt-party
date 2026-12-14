@@ -8,7 +8,7 @@ export const SLOTS = [
   { id: 'home', name: '표지 (입장 중)', key: '0', note: '재즈 12곡 · 다과 시간과 같은 목록, 멈춘 곳부터 이어서' },
   { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 앞 화면 음악이 계속' },
-  { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '→ 다음 조로 넘기면 켜지고 스페이스바로 끔 · 끊긴 곳부터 이어서' },
+  { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '발표 순서마다 다른 곡 (8곡) · → 다음 조로 넘기면 그 조의 곡 · 스페이스바로 끔' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'prize', name: '경품 추첨', key: '6', note: '4곡 반복 · 다른 화면의 70% 음량 · 당첨 팡파르 때 거의 끔' },
   { id: 'snack', name: '다과 시간', key: '7', note: '표지(입장 중)와 같은 재즈 12곡 · 입장 때 멈춘 곳부터 이어서' },
@@ -166,24 +166,26 @@ function fadeTo(v, ms, done) {
     if (k >= 1) { clearInterval(fadeT); done?.(); }
   }, 50);
 }
-function remember() { if (!cur || cur.once) return; if (cur.tracks) { pos[cur.url] = { i: cur.i, t: au.currentTime }; return; } if (!player) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
+function remember() { if (!cur || cur.once) return; if (cur.tracks) { if (cur.one) pos[cur.url + '#' + cur.i] = { t: au.currentTime }; else pos[cur.url] = { i: cur.i, t: au.currentTime }; return; } if (!player) return; try { pos[cur.url] = { i: player.getPlaylistIndex?.() ?? 0, t: player.getCurrentTime() }; } catch (e) {} }
 
 // 화면이 바뀔 때마다 호출. 그 화면에 링크가 있으면 틀고, 없으면 서서히 멈춤
 // once: 등장 음악처럼 처음부터 한 번만 (반복·이어 듣기 없음)
-export async function play(id, force = false, once = false) {
+// track: 여러 곡 중 이 곡으로 (리더 스피치 = 발표 순서마다 다른 곡). 곡마다 이어 듣기 위치를 따로 기억
+export async function play(id, force = false, once = false, track = null) {
   curScreen = id;
   await filesReady;
   if (curScreen !== id) return false;
   const S = srcFor(id);
   if (!S) { stop(); return false; }
   const url = S.url, L = S;
-  if (!force && cur && cur.url === url && want) { fadeTo(target(), 800); return true; }
+  const k = S.tracks && track != null ? track % S.tracks.length : null;
+  if (!force && cur && cur.url === url && want && (k == null || cur.i === k)) { fadeTo(target(), 800); return true; }
   if (S.tracks) {   // 내 파일 · 앱 기본 곡 (여러 곡이면 차례로)
     const startF = () => {
       remember();
       if (cur && !cur.tracks) try { player?.pauseVideo(); } catch (e) {}
-      const at = once ? null : pos[url];
-      cur = { url, once, tracks: S.tracks, i: (at?.i || 0) % S.tracks.length }; want = true; vol = 0; au.volume = 0; au.loop = !once && S.tracks.length === 1;
+      const at = once ? null : k != null ? pos[url + '#' + k] : pos[url];
+      cur = { url, once, tracks: S.tracks, i: k ?? (at?.i || 0) % S.tracks.length, one: k != null }; want = true; vol = 0; au.volume = 0; au.loop = !once && (S.tracks.length === 1 || k != null);   // 한 조의 곡은 길어지면 반복
       loadTrack(at?.t || 0);
       fadeTo(target(), once ? 400 : 2500);
     };

@@ -96,32 +96,35 @@ export const snd = {
     for (let x = 0; x < d; k++) { const gap = 0.09 - 0.05 * (x / d); noise(t + x, 0.08, { f: 900, q: 0.6, vol: 0.12 + 0.18 * (x / d) }); x += gap; }
   },
   // 당첨 팡파르
-  fanfare() {
-    const t = now();
-    const n = [523, 659, 784, 1047]; n.forEach((f, i) => { tone(f, t + i * 0.11, 0.35, { type: 'sawtooth', vol: 0.09 }); tone(f / 2, t + i * 0.11, 0.35, { type: 'triangle', vol: 0.12 }); });
-    [1047, 1319, 1568].forEach((f) => tone(f, t + 0.46, 1.4, { type: 'sawtooth', vol: 0.06, a: 0.02 }));
-    tone(262, t + 0.46, 1.4, { type: 'triangle', vol: 0.18 });
-    noise(t + 0.46, 1.6, { type: 'highpass', f: 6000, vol: 0.12, a: 0.005 }); // 심벌
+  fanfare() {   // 발표 순서 확정: 하프가 올라가고 현악·글로켄슈필 화음 (짧게)
+    const c = ac(), t = c.currentTime + 0.03, room = hall(c, master, 0.45);
+    [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(mf(m), t + i * 0.05, 0.8, { type: 'triangle', vol: 0.07, a: 0.003, out: room }));
+    const T = t + 0.4;
+    [48, 60, 64, 67, 72].forEach((m) => strV(mf(m), T, 1.4, 0.02, 0.06, room));
+    [[96, 0.05], [100, 0.2], [103, 0.38]].forEach(([m, x]) => tone(mf(m), T + x, 1.1, { vol: 0.06, a: 0.002, out: room }));
+    timp(T, 65.4, 0.3);
   },
-  // 경품 당첨: 빠바바 빰~ 빠바 빠아아암! + 북·심벌 + 박수·환호
+  // 경품 당첨: 세련된 오케스트라 '공개' 소리 — 심벌이 차오르며 하프가 위로 쓸어 올라가고,
+  // 홀 울림 속에서 현악·호른 화음이 활짝 열린 뒤 글로켄슈필이 반짝, 그리고 부드러운 박수
   celebrate() {
-    const t = now(), b = 0.13; // 셋잇단 한 음 길이
-    const G4 = 392, C5 = 523, E5 = 659, G5 = 784, C6 = 1047, E4 = 330, G3 = 196, C4 = 262;
-    // 빠바바 빰~
-    [[G4, 0], [G4, b], [G4, 2 * b], [C5, 3 * b, 0.42]].forEach(([f, x, d = b * 0.85]) => { brass(f, t + x, d); brass(f / 2, t + x, d, 0.05); snare(t + x, 0.16); });
-    // 빠바 빠아아암!
-    const t2 = t + 3 * b + 0.48;
-    brass(G4, t2, b * 0.85); brass(C5, t2 + b, b * 0.85); snare(t2, 0.2); snare(t2 + b, 0.22);
-    const t3 = t2 + 2 * b;
-    for (const f of [C5, E5, G5, C6]) brass(f, t3, 1.7, 0.06);
-    for (const f of [C4, E4, G3]) brass(f, t3, 1.7, 0.05);
-    timp(t + 3 * b, 98); timp(t3, 65, 0.55);
-    noise(t3, 2.2, { type: 'highpass', f: 5000, vol: 0.18, a: 0.005 }); // 심벌
-    for (let k = 0; k < 10; k++) noise(t3 - 0.5 + k * 0.05, 0.06, { f: 900, q: 0.6, vol: 0.06 + k * 0.02 }); // 북 굴림
-    // 박수·환호
-    const t4 = t3 + 0.5;
-    for (let k = 0; k < 70; k++) clap(t4 + Math.random() * 3.2 * (1 - Math.random() * 0.3), 0.05 + Math.random() * 0.07);
-    noise(t4, 3.4, { f: 1100, q: 0.5, vol: 0.14, a: 0.4 }); noise(t4, 3.2, { f: 2500, q: 0.8, vol: 0.07, a: 0.5 });
+    const c = ac(), t = c.currentTime + 0.03, room = hall(c, master, 0.5);
+    const warm = c.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 2300; warm.Q.value = 0.5; warm.connect(room);
+    const T = t + 0.9;   // 화음이 열리는 순간
+    // 1) 서스펜디드 심벌이 차오름 + 팀파니 롤 (작게 → 크게)
+    noise(t, 1.05, { type: 'highpass', f: 6500, vol: 0.09, a: 0.95, out: room });
+    for (let k = 0; k < 15; k++) tone(65.4, t + k * 0.058, 0.14, { vol: 0.03 + k * 0.012, f2: 63, out: room });
+    // 2) 하프 글리산도 (C장조, 아래에서 위로)
+    [60, 64, 67, 72, 76, 79, 84, 88, 91, 96].forEach((m, i) => { const f = mf(m), x = t + 0.36 + i * 0.05; tone(f, x, 0.9, { type: 'triangle', vol: 0.07, a: 0.003, out: room }); tone(f * 2, x, 0.4, { vol: 0.02, a: 0.003, out: room }); });
+    // 3) 화음: 현악(따뜻하게 거른 소리) + 호른 + 낮은 팀파니
+    [48, 55, 60, 64, 67, 72, 76].forEach((m, i) => strV(mf(m), T, 2.1, i < 2 ? 0.028 : 0.02, 0.09, warm));
+    [55, 60, 64].forEach((m) => hornV(mf(m), T, 1.9, 0.045, room, 2.2));
+    timp(T, 65.4, 0.42); noise(T, 2.4, { type: 'highpass', f: 7000, vol: 0.07, a: 0.01, out: room });
+    // 4) 글로켄슈필이 반짝 (G·C·E·G)
+    [[91, 0.12], [96, 0.3], [100, 0.48], [103, 0.7]].forEach(([m, x]) => { const f = mf(m); tone(f, T + x, 1.3, { vol: 0.07, a: 0.002, out: room }); tone(f * 2.76, T + x, 0.25, { vol: 0.012, a: 0.002, out: room }); });
+    // 5) 부드러운 박수·환호 (조금 뒤, 예전보다 작게)
+    const t4 = T + 0.7;
+    for (let k = 0; k < 55; k++) clap(t4 + Math.random() * 3 * (1 - Math.random() * 0.3), 0.035 + Math.random() * 0.05);
+    noise(t4, 3.2, { f: 1100, q: 0.5, vol: 0.09, a: 0.6 }); noise(t4, 3, { f: 2500, q: 0.8, vol: 0.045, a: 0.7 });
   },
   cheer(d = 2.5) { const t = now(); noise(t, d, { f: 1100, q: 0.5, vol: 0.22, a: 0.3 }); noise(t, d, { f: 2400, q: 0.8, vol: 0.12, a: 0.4 }); },
 };

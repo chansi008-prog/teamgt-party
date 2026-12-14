@@ -6,12 +6,14 @@
 <button id="b">2. 앱 효과음 (출발 신호)</button>
 <button id="c">3. 앱 효과음, 오디오 세션을 auto로 바꾼 뒤</button>
 <button id="d">4. 앱 소리 새로 만들기 (소리 끔 → 켬과 같음)</button>
+<button id="e">5. 경품 당첨 팡파르 듣기</button>
+<button id="f">6. 발표 순서 확정 소리 듣기</button>
 <pre id="log"></pre>
 <script type="module">
 const L = (s) => (log.textContent += s + '\n');
 L('브라우저: ' + (navigator.userAgent.match(/Version\/[\d.]+ (Mobile\/\w+ )?Safari|Chrome\/[\d]+|Firefox\/[\d]+/) || ['?'])[0]);
 L('서비스워커: ' + (navigator.serviceWorker?.controller ? '사용 중' : '없음'));
-const m = await import('./js/sound.js?v=51');
+const m = await import('./js/sound.js?v=52');
 const info = () => { const i = m.audioInfo(); return `상태 ${i.state}, 시간 ${i.time}, 세션 ${i.session}, 앱 소리 ${i.soundOn ? '켬' : '끔'}`; };
 L('처음: ' + info());
 let raw = null;
@@ -19,4 +21,6 @@ a.onclick = async () => { try { raw = raw || new (window.AudioContext || window.
 b.onclick = () => { try { m.signal('game', 5); setTimeout(() => L('2 후: ' + info()), 700); } catch (e) { L('2 오류: ' + e.message); } };
 c.onclick = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; m.signal('game', 5); setTimeout(() => L('3 후: ' + info()), 700); } catch (e) { L('3 오류: ' + e.message); } };
 d.onclick = () => { try { m.setSound(false); m.setSound(true); setTimeout(() => L('4 후: ' + info()), 700); } catch (e) { L('4 오류: ' + e.message); } };
+e.onclick = () => { try { m.snd.celebrate(); } catch (x) { L('5 오류: ' + x.message); } };
+f.onclick = () => { try { m.snd.fanfare(); } catch (x) { L('6 오류: ' + x.message); } };
 </script></html>
