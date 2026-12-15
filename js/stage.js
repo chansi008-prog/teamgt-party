@@ -21,6 +21,7 @@ let cur = null;
 export function setView(v) {
   if (cur && cur !== v) dispose(cur.scene);
   cur = v;
+  if (!v) renderer.clear();   // 3D가 없는 화면: 앞 화면(레이스 등)의 마지막 장면이 뒤에 남아 비치지 않게
   resize();
 }
 export function current() { return cur; }
