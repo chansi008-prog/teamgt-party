@@ -7,6 +7,7 @@ m4a 파일은 용량을 줄이려고 128kbps AAC로 바꿔 넣었습니다.
 | 화면 | 파일 | 곡 | 저작자 | 출처 |
 |---|---|---|---|---|
 | 호스트 등장 (9) | opening.mp3 | Opening | 김현정 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073794 |
+| 축하 메시지 등장·퇴장 (G) | guest-queen.mp3 | Story of the queen | 김현정 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073797 |
 | 스폰서 등장·퇴장 (5) | dreams.mp3 | Dreams | 김성원 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073698 |
 | 리더 스피치 조 입장 (4) | team-higher.mp3 | Higher | 김성원 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073710 |
 | 〃 | team-find-my-way.mp3 | Find My Way | 김성원 | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13073705 |

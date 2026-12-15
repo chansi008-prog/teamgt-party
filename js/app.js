@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=56';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=56';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=56';
-import * as sync from './sync.js?v=56';
-import { stars_ } from './stars.js?v=56';
-import * as bgm from './bgm.js?v=56';
-import * as vid from './video.js?v=56';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=57';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=57';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=57';
+import * as sync from './sync.js?v=57';
+import { stars_ } from './stars.js?v=57';
+import * as bgm from './bgm.js?v=57';
+import * as vid from './video.js?v=57';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -315,7 +315,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=56');
+  const { raceView } = await import('./race.js?v=57');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -364,7 +364,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=56', 'wheelView'], fish: ['./fish.js?v=56', 'fishView'], claw: ['./claw.js?v=56', 'clawView'], lotto: ['./lotto.js?v=56', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=57', 'wheelView'], fish: ['./fish.js?v=57', 'fishView'], claw: ['./claw.js?v=57', 'clawView'], lotto: ['./lotto.js?v=57', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
