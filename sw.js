@@ -1,9 +1,9 @@
 // 인터넷이 끊겨도 돌아가도록 모든 파일을 미리 저장
-const VERSION = 'tgt-v5.4';
+const VERSION = 'tgt-v5.5';
 // 음악(music/)은 따로 보관: 앱을 고쳐도(VERSION이 바뀌어도) 다시 받지 않음. 처음 틀 때·앱이 미리 받을 때 한 번만 받음
 const MUSIC = 'tgt-music';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=54', 'js/app.js?v=54', 'js/stage.js?v=54', 'js/sound.js?v=54', 'js/fx.js?v=54',
-  'js/lotto.js?v=54', 'js/race.js?v=54', 'js/wheel.js?v=54', 'js/fish.js?v=54', 'js/claw.js?v=54', 'js/sync.js?v=54', 'js/stars.js?v=54', 'js/bgm.js?v=54', 'img/sponsor.jpg', 'img/host.jpg', 'img/guest.jpg', 'img/cover/p1.jpg', 'img/cover/p2.jpg', 'img/cover/p3.jpg', 'img/cover/p4.jpg',
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'style.css?v=55', 'js/app.js?v=55', 'js/stage.js?v=55', 'js/sound.js?v=55', 'js/fx.js?v=55',
+  'js/lotto.js?v=55', 'js/race.js?v=55', 'js/wheel.js?v=55', 'js/fish.js?v=55', 'js/claw.js?v=55', 'js/sync.js?v=55', 'js/stars.js?v=55', 'js/bgm.js?v=55', 'js/video.js?v=55', 'img/sponsor.jpg', 'img/host.jpg', 'img/guest.jpg', 'img/cover/p1.jpg', 'img/cover/p2.jpg', 'img/cover/p3.jpg', 'img/cover/p4.jpg',
   'vendor/three.module.js', 'vendor/addons/GLTFLoader.js', 'vendor/addons/BufferGeometryUtils.js', 'vendor/addons/RoomEnvironment.js',
   'models/car0.glb', 'models/car1.glb', 'models/car2.glb', 'models/car3.glb', 'models/car4.glb'];
 // 새로 받을 때 브라우저 캐시를 거치지 않음 (옛 파일이 섞여 저장되는 것 방지)

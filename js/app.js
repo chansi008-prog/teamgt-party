@@ -1,10 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=54';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=54';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=54';
-import * as sync from './sync.js?v=54';
-import { stars_ } from './stars.js?v=54';
-import * as bgm from './bgm.js?v=54';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=55';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=55';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=55';
+import * as sync from './sync.js?v=55';
+import { stars_ } from './stars.js?v=55';
+import * as bgm from './bgm.js?v=55';
+import * as vid from './video.js?v=55';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -105,6 +106,8 @@ const TALK = ['host', 'guest', 'sponsor'];
 const KEYS = { g: 'guest', G: 'guest', 'ㅎ': 'guest', 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 7: 'snack', 8: 'teams', 9: 'host' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open || $('#askDlg').open) return;
+  if (vid.isOpen()) { if (e.key === '1' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); vid.close(); } return; }   // 영상이 나오는 동안 다른 키는 무시
+  if (e.key === '1') { e.preventDefault(); playVid(); return; }
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
   if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
   // 조 현황: ESC·← ·Backspace 또는 보던 화면의 숫자 = 보던 화면으로 돌아가기
@@ -199,7 +202,7 @@ function talkToggle(id) {
   else { stars_(true, el); if (id !== 'host' && bgm.ownLink(id)) bgm.play(id, true, true); }
 }
 addEventListener('keydown', (e) => {
-  if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || vid.isOpen()) return;
   const next = ['Space', 'ArrowRight', 'ArrowDown', 'Enter'].includes(e.code), prev = ['ArrowLeft', 'ArrowUp'].includes(e.code);
   if (screen === 'host') { if (next) { e.preventDefault(); talkToggle('host'); } return; }   // 스페이스바 = 말씀 시작 ↔ 사진
   if (screen === 'guest') {   // 축하 메시지: ← 리더 스피치, 스페이스바·Enter = 말씀 시작 ↔ 사진(퇴장 음악), → = 스폰서 스피치
@@ -312,7 +315,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=54');
+  const { raceView } = await import('./race.js?v=55');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -361,7 +364,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=54', 'wheelView'], fish: ['./fish.js?v=54', 'fishView'], claw: ['./claw.js?v=54', 'clawView'], lotto: ['./lotto.js?v=54', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=55', 'wheelView'], fish: ['./fish.js?v=55', 'fishView'], claw: ['./claw.js?v=55', 'clawView'], lotto: ['./lotto.js?v=55', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -548,5 +551,8 @@ function applyCover() {
 function toggleCover() { localStorage.setItem(COVER_KEY, root.classList.contains('coverPhotos') ? 'stars' : 'photos'); applyCover(); }
 $('#mCover').onclick = (e) => { e.stopPropagation(); toggleCover(); };
 applyCover();
+// 식전·식사 영상: 배경 음악은 잠시 끄고, 닫으면 그 화면 음악을 다시
+function playVid() { root.classList.remove('menuOn'); bgm.stop(800); vid.open(() => { if (screen === 'home' || screen === 'snack') bgm.play(screen); }); }
+$('#mVid').onclick = (e) => { e.stopPropagation(); playVid(); };
 $('#mBgm').onclick = (e) => { e.stopPropagation(); root.classList.remove('menuOn'); openBgm(); };
 bgm.play('home');
