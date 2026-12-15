@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=57';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=57';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=57';
-import * as sync from './sync.js?v=57';
-import { stars_ } from './stars.js?v=57';
-import * as bgm from './bgm.js?v=57';
-import * as vid from './video.js?v=57';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=58';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=58';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=58';
+import * as sync from './sync.js?v=58';
+import { stars_ } from './stars.js?v=58';
+import * as bgm from './bgm.js?v=58';
+import * as vid from './video.js?v=58';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -31,6 +31,9 @@ if (saved.prizes && saved.pv !== PRIZE_VER) {
 saved.pv = PRIZE_VER;
 if (saved.people) saved.people = saved.people.map((p) => ({ id: +p.id, team: +p.team || 1 }));   // 예전 이름 명단의 이름은 버림
 export const S = Object.assign(fresh(), saved);
+// 발표 순서는 조 수와 맞을 때만 씀 (예전 7조 때 돌린 레이스 기록이 8조가 된 뒤에도 남아 있던 문제)
+const orderOk = () => S.order.length === S.teams && new Set(S.order).size === S.teams && S.order.every((t) => t >= 1 && t <= S.teams);
+if (!orderOk()) { S.order = []; S.spAt = 0; }
 export const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const byId = (id) => S.people.find((p) => p.id === id);
 export const present = () => S.people.filter((p) => !S.absent[p.id]).map((p) => p.id);
@@ -162,6 +165,7 @@ function syncInfo() {
 // 다른 기기에서 고친 명단이 들어옴
 function onRemote(v) {
   Object.assign(S, { teams: v.teams || S.teams, people: v.people, pid: Math.max(S.pid, v.pid || 1), absent: v.absent });
+  if (!orderOk()) { S.order = []; S.spAt = 0; if (screen === 'speech') enterSpeech(); }
   save(); refresh();
 }
 function refresh() {
@@ -315,7 +319,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=57');
+  const { raceView } = await import('./race.js?v=58');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -364,7 +368,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=57', 'wheelView'], fish: ['./fish.js?v=57', 'fishView'], claw: ['./claw.js?v=57', 'clawView'], lotto: ['./lotto.js?v=57', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=58', 'wheelView'], fish: ['./fish.js?v=58', 'fishView'], claw: ['./claw.js?v=58', 'clawView'], lotto: ['./lotto.js?v=58', 'lottoView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
