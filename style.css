@@ -359,10 +359,10 @@ html.menuOn #mBgm { opacity: 1; pointer-events: auto; }
 .rPaste textarea { min-height: 120px; }
 /* 호스트 사진: 바닥에서 조금 띄워 위로 */
 /* 호스트 사진: 동그란 사진 — 원 가장자리를 부드럽게 흐려 네이비 배경에 녹임 (원 밖 검은 테두리·로고는 잘라 냄) */
-#host .soPhoto { bottom: 6vh; height: 70vh; }
-#host .soPic { -webkit-mask: radial-gradient(circle closest-side, #000 58%, rgba(0,0,0,.82) 70%, rgba(0,0,0,.45) 83%, rgba(0,0,0,.14) 93%, transparent 100%); mask: radial-gradient(circle closest-side, #000 58%, rgba(0,0,0,.82) 70%, rgba(0,0,0,.45) 83%, rgba(0,0,0,.14) 93%, transparent 100%); }
-#host .soPic::after { background: radial-gradient(circle closest-side, transparent 66%, rgba(10,22,64,.5) 100%); }
-#host .soGlow { inset: -12%; background: radial-gradient(circle closest-side, rgba(246,212,122,.22), rgba(217,169,63,.07) 62%, transparent 80%); }
+#host .soPhoto, #guest .soPhoto { bottom: 6vh; height: 70vh; }
+#host .soPic, #guest .soPic { -webkit-mask: radial-gradient(circle closest-side, #000 58%, rgba(0,0,0,.82) 70%, rgba(0,0,0,.45) 83%, rgba(0,0,0,.14) 93%, transparent 100%); mask: radial-gradient(circle closest-side, #000 58%, rgba(0,0,0,.82) 70%, rgba(0,0,0,.45) 83%, rgba(0,0,0,.14) 93%, transparent 100%); }
+#host .soPic::after, #guest .soPic::after { background: radial-gradient(circle closest-side, transparent 66%, rgba(10,22,64,.5) 100%); }
+#host .soGlow, #guest .soGlow { inset: -12%; background: radial-gradient(circle closest-side, rgba(246,212,122,.22), rgba(217,169,63,.07) 62%, transparent 80%); }
 /* 리더 스피치: 글자를 왼쪽 벽에 바짝 (가운데는 발표자 자리) */
 .spTitle, .spSub, #spList { left: 2.4vw; }
 .spSub::after { width: 30vw; }

@@ -9,6 +9,7 @@ export const SLOTS = [
   { id: 'host', name: '호스트 등장 음악', key: '9', note: '한 번만, 처음부터 · 스페이스바로 서서히 끔' },
   { id: 'board', name: '조 현황', key: '2', note: '비우면 앞 화면 음악이 계속' },
   { id: 'speech', name: '리더 스피치 (조 입장·퇴장)', key: '4', note: '발표 순서마다 다른 곡 (8곡) · → 다음 조로 넘기면 그 조의 곡 · 스페이스바로 끔' },
+  { id: 'guest', name: '축하 메시지 등장 음악', key: 'G', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'sponsor', name: '스폰서 등장 음악', key: '5', note: '처음부터 · 스페이스바로 서서히 끔 · 한 번 더 누르면 퇴장 음악(처음부터)' },
   { id: 'prize', name: '경품 추첨', key: '6', note: '4곡 반복 · 다른 화면의 70% 음량 · 당첨 팡파르 때 거의 끔' },
   { id: 'snack', name: '다과 시간', key: '7', note: '표지(입장 중)와 같은 재즈 12곡 · 입장 때 멈춘 곳부터 이어서' },
@@ -23,6 +24,7 @@ export const BUNDLED = {
   home: LOUNGE,
   prize: [G('Funky Action', 'prize-funky-action.mp3'), G('Luv', 'prize-luv.m4a'), G('Retro', 'prize-retro.m4a'), G('Lost Planet', 'prize-lost-planet.m4a')],
   host: [G('Opening', 'opening.mp3')],
+  guest: [G('Story of the queen', 'guest-queen.mp3')],
   sponsor: [G('Dreams', 'dreams.mp3')],
   snack: LOUNGE,
   speech: [G('Higher', 'team-higher.mp3'), G('Find My Way', 'team-find-my-way.mp3'), G("Don't Give Up The Fight", 'team-dont-give-up.mp3'), G('Make It Happen', 'team-make-it-happen.mp3'),
@@ -69,13 +71,13 @@ export async function setFile(id, file) {
   if (files[id]) URL.revokeObjectURL(files[id].url);
   files[id] = { name: file.name, url: URL.createObjectURL(file) };
   navigator.storage?.persist?.().catch(() => {});
-  if (curScreen && curScreen === id) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor');
+  if (curScreen && curScreen === id) play(curScreen, true, ['host', 'guest', 'sponsor'].includes(curScreen));
 }
 export async function removeFile(id) {
   await store('readwrite', (s) => s.delete(id));
   if (files[id]) URL.revokeObjectURL(files[id].url);
   delete files[id];
-  if (curScreen && curScreen === id) { if (srcFor(curScreen)) play(curScreen, true, curScreen === 'host' || curScreen === 'sponsor'); else stop(); }
+  if (curScreen && curScreen === id) { if (srcFor(curScreen)) play(curScreen, true, ['host', 'guest', 'sponsor'].includes(curScreen)); else stop(); }
 }
 const au = new Audio(); au.preload = 'auto';
 export const _au = au;   // 시험용
