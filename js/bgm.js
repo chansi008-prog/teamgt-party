@@ -219,7 +219,7 @@ async function loadTrack(t, skipped = 0) {
   const src = T.url || await fileUrl(T.f);
   if (n !== loadN || cur !== c) return;
   if (src && c.tracks.length > 1) { const nx = c.tracks[(c.i + 1) % c.tracks.length]; if (nx.f) setTimeout(() => fileUrl(nx.f), 5000); }   // 다음 곡을 미리 받아 둠 (곡 사이 끊김 없게)
-  if (!src) { if (!c.once && skipped < c.tracks.length - 1) { c.i = (c.i + 1) % c.tracks.length; loadTrack(0, skipped + 1); } return; }   // 못 받은 곡은 건너뜀 (한 바퀴까지)
+  if (!src) { if (!c.once && skipped < c.tracks.length - 1) { c.i = (c.i + 1) % c.tracks.length; loadTrack(0, skipped + 1); return; } au.pause(); want = false; return; }   // 못 받은 곡은 건너뜀 (한 바퀴까지). 하나도 없으면 조용히 (앞 화면 곡이 이어 나오지 않게)
   const go = () => { if (cur !== c) return; try { au.currentTime = t; } catch (e) {} if (want) au.play().catch(() => {}); };
   if (au.src !== src) { au.src = src; au.addEventListener('loadedmetadata', go, { once: true }); au.load(); } else go();
 }
