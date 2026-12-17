@@ -7,7 +7,7 @@ import { snd } from './sound.js?v=60';
 const COLORS = [['#c8202e', '#f6d47a'], ['#1f7a4a', '#f6d47a'], ['#d9a93f', '#b4232a'], ['#1d3d9a', '#f6d47a'], ['#f5efe0', '#b4232a'],
   ['#7a2fb0', '#f6d47a'], ['#e0558f', '#ffffff'], ['#0f8f95', '#ffffff'], ['#b4232a', '#ffffff'], ['#13286b', '#e8e8e8']];
 
-export async function giftView({ pool = [], teamOf = () => 1 }) {
+export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없음 = 카드에 번호만
   const scene = baseScene();
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
   const camHome = { p: new THREE.Vector3(0, 5.6, 16.2), t: new THREE.Vector3(0, 1.9, 0) };
@@ -79,14 +79,14 @@ export async function giftView({ pool = [], teamOf = () => 1 }) {
 
   // 번호 카드 "N조 M번"
   function cardTex(n) {
-    const team = teamOf(n), num = labelOf(n);
+    const num = labelOf(n);
     return canvasTex(640, 400, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#13286b'); gr.addColorStop(1, '#071233');
       g.fillStyle = gr; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 36); g.fill();
       g.lineWidth = 12; g.strokeStyle = '#d9a93f'; g.stroke();
       g.lineWidth = 3; g.strokeStyle = 'rgba(246,212,122,.6)'; g.beginPath(); g.roundRect(30, 30, w - 60, h - 60, 24); g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      const txt = `${team}조 ${num}번`;
+      const txt = teamOf ? `${teamOf(n)}조 ${num}번` : `${num}번`;
       fitFont(g, txt, 170, w - 110);
       const tg = g.createLinearGradient(0, 110, 0, 290); tg.addColorStop(0, '#fff3c4'); tg.addColorStop(1, '#e0ae45');
       g.fillStyle = tg; g.shadowColor = 'rgba(255,210,110,.6)'; g.shadowBlur = 18;

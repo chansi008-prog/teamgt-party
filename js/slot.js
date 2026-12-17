@@ -10,7 +10,7 @@ const WH = 1.14;                    // 창 높이 (위아래 칸이 조금 보�
 const FRONT = 0.62;                 // 앞판 z
 const TAU = Math.PI * 2;
 
-export async function slotView({ pool = [], teamOf = () => 1, per = 2 }) {
+export async function slotView({ pool = [], teamOf = null, per = 2 }) {   // teamOf 없음 = 조 없이 번호만 (럭키 드로우 등)
   const scene = baseScene();
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100);
   const camHome = { p: new THREE.Vector3(0, 4.7, 16.0), t: new THREE.Vector3(0.3, 4.15, 0) };
@@ -34,8 +34,8 @@ export async function slotView({ pool = [], teamOf = () => 1, per = 2 }) {
 
   // 번호 칸 수: 99를 넘으면 3칸
   const maxId = Math.max(9, ...pool);
-  const D = Math.max(2, String(maxId).length);
-  const maxTeam = Math.max(9, ...pool.map((n) => +teamOf(n) || 1));
+  const D = Math.max(teamOf ? 2 : 3, String(maxId).length);   // 조가 없으면 늘 세 자리 (7번 = 0 0 7)
+  const maxTeam = teamOf ? Math.max(9, ...pool.map((n) => +teamOf(n) || 1)) : 0;
 
   // ---- 글자판 그림 (같은 글자는 한 번만 그림) ----
   const texCache = new Map();
@@ -81,8 +81,8 @@ export async function slotView({ pool = [], teamOf = () => 1, per = 2 }) {
 
   // 한 줄의 가로 배치: [조] 조  [d][d] 번
   const LBL = 0.56, GAP = 0.08, GAP2 = 0.22;
-  const rowWidth = PW + LBL + GAP2 + D * PW + (D - 1) * GAP + LBL;
-  W = rowWidth + 1.2;
+  const rowWidth = (teamOf ? PW + LBL + GAP2 : 0) + D * PW + (D - 1) * GAP + LBL;
+  W = Math.max(4.6, rowWidth + 1.2);
 
   function build(nRows) {
     if (face) { machine.remove(face); face.traverse((o) => { if (o.geometry && o.geometry !== plateGeo && o.geometry !== bulbGeo) o.geometry.dispose(); }); }
@@ -115,8 +115,10 @@ export async function slotView({ pool = [], teamOf = () => 1, per = 2 }) {
       let x = -rowWidth / 2;
       const row = { y, reels: [], labels: [] };
       const slots = [];
-      slots.push({ kind: 'team', x: x + PW / 2 }); x += PW;
-      slots.push({ kind: 'lbl', text: '조', x: x + LBL / 2 }); x += LBL + GAP2 - GAP;
+      if (teamOf) {
+        slots.push({ kind: 'team', x: x + PW / 2 }); x += PW;
+        slots.push({ kind: 'lbl', text: '조', x: x + LBL / 2 }); x += LBL + GAP2 - GAP;
+      } else x -= GAP;
       for (let d = 0; d < D; d++) { x += GAP; slots.push({ kind: 'dig', x: x + PW / 2 }); x += PW; }
       slots.push({ kind: 'lbl', text: '번', x: x + LBL / 2 });
       for (const s of slots) {
@@ -250,7 +252,7 @@ export async function slotView({ pool = [], teamOf = () => 1, per = 2 }) {
       for (let ri = 0; ri < ns.length && ri < rows.length; ri++) {
         const n = ns[ri], row = rows[ri];
         const digits = String(n).padStart(D, '0').split('').map(Number);
-        const targets = [maxTeam >= (+teamOf(n) || 1) ? (+teamOf(n) || 1) - 1 : 0, ...digits];
+        const targets = teamOf ? [(+teamOf(n) || 1) - 1, ...digits] : digits;
         for (let k = 0; k < row.reels.length; k++) {
           const r = row.reels[k], last = k === row.reels.length - 1;
           if (last) { clearInterval(spinSound); snd.drumroll(2.6); }
