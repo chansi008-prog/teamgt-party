@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=61';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=61';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=61';
-import * as sync from './sync.js?v=61';
-import { stars_ } from './stars.js?v=61';
-import * as bgm from './bgm.js?v=61';
-import * as vid from './video.js?v=61';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=62';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=62';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=62';
+import * as sync from './sync.js?v=62';
+import { stars_ } from './stars.js?v=62';
+import * as bgm from './bgm.js?v=62';
+import * as vid from './video.js?v=62';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -106,7 +106,8 @@ document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { root.
 /* 키보드 진행: ESC = 표지, 숫자 = 진행표 순서대로 화면 이동 (1 식전 영상은 준비 중) */
 // 말씀하는 분 화면 (사진 → 스페이스바 = 말씀 시작: 사진·별이 사라지고 어둡게)
 const TALK = ['host', 'guest', 'sponsor'];
-const KEYS = { g: 'guest', G: 'guest', 'ㅎ': 'guest', 2: 'board', 3: 'order', 4: 'speech', 5: 'sponsor', 6: 'prize', 7: 'snack', 8: 'teams', 9: 'host' };
+// 숫자 = 식순: 0 표지 · 1 영상 · 2 호스트 · 3 발표 순서 · 4 스피치 · 5 경품 · 6 다과 / 7 조 현황 · 8 조 안내 · 9 스폰서 · G 축하 메시지
+const KEYS = { g: 'guest', G: 'guest', 'ㅎ': 'guest', 2: 'host', 3: 'order', 4: 'speech', 5: 'prize', 6: 'snack', 7: 'board', 8: 'teams', 9: 'sponsor' };
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#prizeDlg').open || $('#bgmDlg').open || $('#rosterDlg').open || $('#askDlg').open) return;
   if (vid.isOpen()) { if (e.key === '1' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); vid.close(); } return; }   // 영상이 나오는 동안 다른 키는 무시
@@ -137,8 +138,6 @@ function loading(on) { $('#loading').classList.toggle('on', on); }
 
 function homeInfo() {
   const n = S.people.length;
-  $('#mBoard').textContent = n ? `${n}명 · ${S.teams}개 조` : '인원을 넣으면 조별로';
-  $('#mTeams').textContent = n ? '번호로 내 조 찾기' : '인원 넣기';
   // 발표 순서: 앞줄 4개 조, 뒷줄 3개 조 (조 이름 중간에서 줄이 바뀌지 않게)
   const half = Math.ceil(S.order.length / 2), line = (a) => a.map((t) => `<span class="nw">${t}조</span>`).join(' · ');
   $('#mOrder').innerHTML = S.order.length ? `${line(S.order.slice(0, half))}<br>${line(S.order.slice(half))}` : `${S.teams}개 조 자동차 레이스`;
@@ -319,7 +318,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=61');
+  const { raceView } = await import('./race.js?v=62');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -370,7 +369,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=61', 'wheelView'], fish: ['./fish.js?v=61', 'fishView'], claw: ['./claw.js?v=61', 'clawView'], lotto: ['./lotto.js?v=61', 'lottoView'], slot: ['./slot.js?v=61', 'slotView'], gift: ['./gift.js?v=61', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=62', 'wheelView'], fish: ['./fish.js?v=62', 'fishView'], claw: ['./claw.js?v=62', 'clawView'], lotto: ['./lotto.js?v=62', 'lottoView'], slot: ['./slot.js?v=62', 'slotView'], gift: ['./gift.js?v=62', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

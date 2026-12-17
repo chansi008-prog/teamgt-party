@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>2026 팀GT Farewell Party</title>
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
@@ -40,18 +40,21 @@
   </div>
   <!-- 진행자용 메뉴: 평소엔 숨김. 마우스를 화면 아래쪽으로 내리거나 화면을 누르면 나타남. 숫자키로 바로 이동 -->
   <nav class="menu">
-    <button data-go="host"><strong>호스트 소개</strong><small>김미영 L</small><em class="k">9</em></button>
-    <button data-go="teams"><strong>조 안내</strong><small id="mTeams">번호로 내 조 찾기</small><em class="k">8</em></button>
-    <button data-go="board"><strong>조 현황</strong><small id="mBoard">조별 번호</small><em class="k">2</em></button>
+    <button data-go="host"><strong>호스트 소개</strong><small>김미영 L</small><em class="k">2</em></button>
     <button data-go="order"><strong>발표 순서</strong><small id="mOrder">7개 조 자동차 레이스</small><em class="k">3</em></button>
     <button data-go="speech"><strong>스피치</strong><small>리더 2분 → 축하 → 스폰서</small><em class="k">4</em></button>
-    <button data-go="prize"><strong>경품 추첨</strong><small id="mPrize">룰렛 · 낚시 · 인형 뽑기 · 추첨기 · 슬롯 · 선물</small><em class="k">6</em></button>
-    <button data-go="snack"><strong>다과 시간</strong><small>음악 틀어 두기</small><em class="k">7</em></button>
+    <button data-go="prize"><strong>경품 추첨</strong><small id="mPrize">룰렛 · 낚시 · 인형 뽑기 · 추첨기 · 슬롯 · 선물</small><em class="k">5</em></button>
+    <button data-go="snack"><strong>다과 시간</strong><small>음악 틀어 두기</small><em class="k">6</em></button>
   </nav>
-  <button id="mBgm" class="mini" title="배경 음악 설정 (M)">♪ 배경 음악</button>
-  <button id="mCover" class="mini" title="표지 배경 바꾸기 (B)"></button>
-  <button id="mVid" class="mini" title="식전·식사 영상 (1)">▶ 영상</button>
-  <div id="ver">v6.1</div>
+  <!-- 아래쪽 작은 버튼: 배경 음악 · 표지 배경 · 영상 · 조 안내 · 조 현황 -->
+  <div id="mBar">
+    <button id="mBgm" class="mini" title="배경 음악 설정 (M)">♪ 배경 음악</button>
+    <button id="mCover" class="mini" title="표지 배경 바꾸기 (B)"></button>
+    <button id="mVid" class="mini" title="식전·식사 영상 (1)">▶ 영상 <b class="mk">1</b></button>
+    <button data-go="board" class="mini" title="조 현황 (7)">조 현황 <b class="mk">7</b></button>
+    <button data-go="teams" class="mini" title="조 안내 · 입구 태블릿 (8)">조 안내 <b class="mk">8</b></button>
+  </div>
+  <div id="ver">v6.2</div>
 </section>
 
 <!-- 조 안내 (입구 태블릿): 번호를 치면 몇 조인지 -->
@@ -109,7 +112,7 @@
   <h2 class="spTitle">팀GT 전체 리더 2분 스피치</h2>
   <div class="spSub">2026 제일 잘한 것 <i>/</i> 2027 각오</div>
   <ol id="spList"></ol>
-  <div class="spKey">→ 다음 조 (입장 음악 켜짐) · 스페이스바 음악 끄기·켜기 · ← 이전 조 · 마지막 조 다음은 스폰서 스피치 (등장 음악)</div>
+  <div class="spKey">→ 다음 조 (입장 음악 켜짐) · 스페이스바 음악 끄기·켜기 · ← 이전 조 · 마지막 조 다음은 축하 메시지 → 스폰서</div>
 </section>
 
 <!-- 호스트 소개: 스폰서 스피치와 같은 모양 (이름은 받으면 넣음) -->
@@ -193,6 +196,6 @@
 <div id="loading">불러오는 중…</div>
 <div id="rotate"><div><svg viewBox="0 0 48 48" width="64" height="64"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M40 30a14 14 0 0 1-10 10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M27 37l3 3-3 3" fill="none" stroke="currentColor" stroke-width="3"/></svg><p>휴대폰을 <b>가로</b>로 돌려 주세요</p><small>노트북·큰 화면용으로 만들었습니다</small></div></div>
 
-<script type="module" src="js/app.js?v=61"></script>
+<script type="module" src="js/app.js?v=62"></script>
 </body>
 </html>

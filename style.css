@@ -462,3 +462,9 @@ html.menuOn #mVid { opacity: 1; pointer-events: auto; }
 #vid .vName { font-size: 12px; color: rgba(255,255,255,.5); margin-right: 6px; }
 html.idle #vid .vBar { opacity: 0; pointer-events: none; }
 html.idle #vid { cursor: none; }
+
+/* 표지 아래쪽 작은 버튼 줄 (배경 음악 · 표지 배경 · 영상 · 조 현황 · 조 안내) */
+#mBar { position: absolute; left: 16px; bottom: 10px; display: flex; gap: 8px; align-items: center; z-index: 3; opacity: 0; pointer-events: none; transition: opacity .4s; }
+html.menuOn #mBar { opacity: 1; pointer-events: auto; }
+#mBar .mini { position: static; opacity: 1; pointer-events: auto; }
+#mBar .mk { font-family: var(--serif); font-weight: 400; font-size: 11px; color: rgba(246,212,122,.6); margin-left: 4px; }

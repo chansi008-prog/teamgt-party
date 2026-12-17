@@ -1,7 +1,7 @@
 // 경품: 크리스마스 선물 상자 — 불빛이 상자 사이를 돌다 멈추고, 그 상자가 들썩이다 뚜껑이 튀어 올라 번호 카드가 솟아오름
 //  - 2명 = 상자 2개가 차례로 열림
-import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, labelOf, fitFont, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=61';
-import { snd } from './sound.js?v=61';
+import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, labelOf, fitFont, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=62';
+import { snd } from './sound.js?v=62';
 
 // 상자 색 / 리본 색
 const COLORS = [['#c8202e', '#f6d47a'], ['#1f7a4a', '#f6d47a'], ['#d9a93f', '#b4232a'], ['#1d3d9a', '#f6d47a'], ['#f5efe0', '#b4232a'],
