@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=59';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=59';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=59';
-import * as sync from './sync.js?v=59';
-import { stars_ } from './stars.js?v=59';
-import * as bgm from './bgm.js?v=59';
-import * as vid from './video.js?v=59';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=60';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=60';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=60';
+import * as sync from './sync.js?v=60';
+import { stars_ } from './stars.js?v=60';
+import * as bgm from './bgm.js?v=60';
+import * as vid from './video.js?v=60';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -143,7 +143,7 @@ function homeInfo() {
   const half = Math.ceil(S.order.length / 2), line = (a) => a.map((t) => `<span class="nw">${t}조</span>`).join(' · ');
   $('#mOrder').innerHTML = S.order.length ? `${line(S.order.slice(0, half))}<br>${line(S.order.slice(half))}` : `${S.teams}개 조 자동차 레이스`;
   const won = S.prizes.reduce((a, p) => a + p.w.filter(Boolean).length, 0);
-  $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기';
+  $('#mPrize').textContent = won ? `${won}/${totalSlots()}명 당첨` : '룰렛 · 낚시 · 인형 뽑기 · 추첨기 · 슬롯 · 선물';
 }
 
 /* ---------------- 조 현황 (대회장 화면): 조별 번호. 고치면 실시간 반영 ---------------- */
@@ -319,7 +319,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=59');
+  const { raceView } = await import('./race.js?v=60');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -368,14 +368,14 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=59', 'wheelView'], fish: ['./fish.js?v=59', 'fishView'], claw: ['./claw.js?v=59', 'clawView'], lotto: ['./lotto.js?v=59', 'lottoView'] };
+const WAYS = { wheel: ['./wheel.js?v=60', 'wheelView'], fish: ['./fish.js?v=60', 'fishView'], claw: ['./claw.js?v=60', 'clawView'], lotto: ['./lotto.js?v=60', 'lottoView'], slot: ['./slot.js?v=60', 'slotView'], gift: ['./gift.js?v=60', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
   game?.leave?.(); game = null; setView(null);
   const [file, fn] = WAYS[S.way];
   const mod = await import(file);
-  game = await mod[fn]({ mode: 'single', balls: prizePool(), pool: prizePool() });
+  game = await mod[fn]({ mode: 'single', balls: prizePool(), pool: prizePool(), teamOf: (id) => byId(id)?.team || 1, per: perNow() });
   setView(game); loading(false);
 }
 document.querySelectorAll('#pWays button').forEach((b) => (b.onclick = async () => {
@@ -384,7 +384,7 @@ document.querySelectorAll('#pWays button').forEach((b) => (b.onclick = async () 
 }));
 // 한 번에 1명 / 2명 (룰렛은 항상 1명)
 const perNow = () => (S.way === 'wheel' ? 1 : S.per);
-document.querySelectorAll('#pPer button').forEach((b) => (b.onclick = () => { if (busy || S.way === 'wheel') return; S.per = +b.dataset.p; save(); drawPrizeList(); }));
+document.querySelectorAll('#pPer button').forEach((b) => (b.onclick = () => { if (busy || S.way === 'wheel') return; S.per = +b.dataset.p; save(); game?.setPer?.(S.per); drawPrizeList(); }));
 function drawPrizeList() {
   const l = $('#pList');
   l.innerHTML = S.prizes.map((p, i) => `<li data-i="${i}" class="${i === S.sel ? 'sel' : ''}${p.w.every(Boolean) ? ' done' : ''}"><div class="pn"><em>${String(i + 1).padStart(2, '0')}</em>${esc(p.name)}</div>${p.w.map((n, k) => `<div class="w${n ? ' on' : ''}" data-k="${k}">${n ? labelHTML(n) : `${k + 1}명째`}</div>`).join('')}</li>`).join('');
