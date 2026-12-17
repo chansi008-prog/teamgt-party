@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=60';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=60';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=60';
-import * as sync from './sync.js?v=60';
-import { stars_ } from './stars.js?v=60';
-import * as bgm from './bgm.js?v=60';
-import * as vid from './video.js?v=60';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=61';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=61';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=61';
+import * as sync from './sync.js?v=61';
+import { stars_ } from './stars.js?v=61';
+import * as bgm from './bgm.js?v=61';
+import * as vid from './video.js?v=61';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -97,7 +97,7 @@ async function go(id, back = false) {
   if (back) {}   // 돌아갈 때는 음악을 건드리지 않음 (조 현황에서 앞 화면 음악이 계속 나왔으므로)
   else if (TALK.includes(id)) { spMusic?.stop(); spMusic = null; if (bgm.ownLink(id)) bgm.play(id, true, true); else bgm.stop(); }
   else if (id === 'speech') spOn();
-  else if (id === 'order' || id === 'teams') bgm.stop();
+  else if (id === 'teams') bgm.stop();
   else if (id === 'board' && !bgm.ownLink('board')) {}   // 조 현황(잠깐 확인): 따로 넣은 곡이 없으면 앞 화면 음악이 끊기지 않고 계속
   else bgm.play(id);
 }
@@ -319,7 +319,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=60');
+  const { raceView } = await import('./race.js?v=61');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -343,6 +343,7 @@ $('#oGo').onclick = async () => {
   if (busy || !game) return;
   if (S.order.length && !await ask('발표 순서를 다시 정할까요?')) return;
   busy = true; $('#oGo').disabled = true;
+  bgm.stop(900);   // 레이스 중에는 앱의 록 리프만
   S.order = []; save(); drawOrderBoard([]);
   const order = shuffle(Array.from({ length: S.teams }, (_, i) => i + 1));
   const got = [];
@@ -357,6 +358,7 @@ $('#oGo').onclick = async () => {
   snd.fanfare(); confetti();
   showOrderFinal(order);
   busy = false; $('#oGo').disabled = false; $('#oGo').textContent = '다시 하기';
+  setTimeout(() => { if (screen === 'order' && !busy) bgm.play('order'); }, 3500);   // 팡파르가 끝나면 다시 배경 음악
 };
 $('#oReset').onclick = async () => { if (!busy && await ask('발표 순서 기록을 지울까요?')) { S.order = []; save(); drawOrderBoard([]); } };
 
@@ -368,7 +370,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=60', 'wheelView'], fish: ['./fish.js?v=60', 'fishView'], claw: ['./claw.js?v=60', 'clawView'], lotto: ['./lotto.js?v=60', 'lottoView'], slot: ['./slot.js?v=60', 'slotView'], gift: ['./gift.js?v=60', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=61', 'wheelView'], fish: ['./fish.js?v=61', 'fishView'], claw: ['./claw.js?v=61', 'clawView'], lotto: ['./lotto.js?v=61', 'lottoView'], slot: ['./slot.js?v=61', 'slotView'], gift: ['./gift.js?v=61', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
