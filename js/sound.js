@@ -76,22 +76,25 @@ function snare(t0, vol = 0.3) { noise(t0, 0.14, { f: 2200, q: 0.7, vol }); tone(
 function timp(t0, f = 65, vol = 0.45) { tone(f, t0, 1.0, { vol, f2: f * 0.92 }); tone(f * 1.5, t0, 0.6, { vol: vol * 0.3 }); noise(t0, 0.06, { type: 'lowpass', f: 400, vol: vol * 0.5 }); }
 function clap(t0, vol = 0.12) { for (let k = 0; k < 3; k++) noise(t0 + k * 0.008, 0.05, { f: 1400 + Math.random() * 900, q: 1.4, vol }); }
 
+// 추첨을 빠르게 돌릴 때(경품 추첨 2배속) 효과음 길이도 같은 비율로 줄임
+export let tScale = 1;
+export function setTScale(x) { tScale = x; }
 export const snd = {
   tick(v = 0.18) { const t = now(); tone(2400, t, 0.03, { type: 'square', vol: v * 0.5 }); tone(1200, t, 0.04, { vol: v }); },
   pop() { const t = now(); tone(500, t, 0.12, { f2: 1100, vol: 0.35, type: 'triangle' }); noise(t, 0.06, { f: 3000, vol: 0.15 }); },
   clack() { const t = now(); tone(900 + Math.random() * 500, t, 0.05, { type: 'triangle', vol: 0.06 }); },
-  whoosh(d = 0.5) { const t = now(); noise(t, d, { f: 400, f2: 2800, q: 2, vol: 0.25, a: d * 0.6 }); },
+  whoosh(d = 0.5) { d *= tScale; const t = now(); noise(t, d, { f: 400, f2: 2800, q: 2, vol: 0.25, a: d * 0.6 }); },
   drop() { const t = now(); tone(700, t, 0.08, { f2: 350, type: 'triangle', vol: 0.25 }); tone(1500, t + 0.05, 0.05, { vol: 0.08 }); },
   splash() { const t = now(); noise(t, 0.7, { type: 'lowpass', f: 3500, f2: 500, vol: 0.5 }); noise(t + 0.05, 0.4, { f: 6000, q: 0.7, vol: 0.2 }); },
   plop() { const t = now(); tone(900, t, 0.12, { f2: 300, vol: 0.25 }); noise(t, 0.15, { f: 1500, vol: 0.1 }); },
-  reel(d = 1) { const t = now(); for (let i = 0; i < d * 18; i++) tone(1800, t + i / 18, 0.02, { type: 'square', vol: 0.05 }); },
-  motor(d = 1, f = 90) { const t = now(); tone(f, t, d, { type: 'sawtooth', vol: 0.05, a: 0.05 }); tone(f * 2.01, t, d, { type: 'square', vol: 0.02, a: 0.05 }); },
+  reel(d = 1) { d *= tScale; const t = now(); for (let i = 0; i < d * 18; i++) tone(1800, t + i / 18, 0.02, { type: 'square', vol: 0.05 }); },
+  motor(d = 1, f = 90) { d *= tScale; const t = now(); tone(f, t, d, { type: 'sawtooth', vol: 0.05, a: 0.05 }); tone(f * 2.01, t, d, { type: 'square', vol: 0.02, a: 0.05 }); },
   clank() { const t = now(); tone(320, t, 0.25, { type: 'square', vol: 0.08 }); tone(470, t, 0.2, { type: 'triangle', vol: 0.12 }); noise(t, 0.08, { f: 2500, vol: 0.2 }); },
   // 출발 신호: 낮고 둥근 소리 (빨간불 G3, 초록불 한 옥타브 위)
   beep(hi = false) { const t = now(), f = hi ? 392 : 196, d = hi ? 0.7 : 0.32; tone(f, t, d, { vol: 0.32, a: 0.01 }); tone(f * 2, t, d * 0.8, { type: 'triangle', vol: 0.07, a: 0.01 }); },
   chime() { const t = now(); [1568, 2093, 2637].forEach((f, i) => tone(f, t + i * 0.07, 0.6, { vol: 0.12, type: 'triangle' })); },
   // 북 치는 소리 (d초 동안 점점 빠르게) — 멈춤 함수 반환
-  drumroll(d = 3) {
+  drumroll(d = 3) { d *= tScale;
     const t = now(); let k = 0;
     for (let x = 0; x < d; k++) { const gap = 0.09 - 0.05 * (x / d); noise(t + x, 0.08, { f: 900, q: 0.6, vol: 0.12 + 0.18 * (x / d) }); x += gap; }
   },

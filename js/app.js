@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=68';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=68';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=68';
-import * as sync from './sync.js?v=68';
-import { stars_ } from './stars.js?v=68';
-import * as bgm from './bgm.js?v=68';
-import * as vid from './video.js?v=68';
+import { setView, shuffle, pick, wait, setLabeler, setSpeed } from './stage.js?v=69';
+import { snd, unlock, soundOn, setSound, speechMusic, setTScale } from './sound.js?v=69';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=69';
+import * as sync from './sync.js?v=69';
+import { stars_ } from './stars.js?v=69';
+import * as bgm from './bgm.js?v=69';
+import * as vid from './video.js?v=69';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -327,7 +327,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=68');
+  const { raceView } = await import('./race.js?v=69');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -378,7 +378,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=68', 'wheelView'], fish: ['./fish.js?v=68', 'fishView'], claw: ['./claw.js?v=68', 'clawView'], lotto: ['./lotto.js?v=68', 'lottoView'], slot: ['./slot.js?v=68', 'slotView'], gift: ['./gift.js?v=68', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=69', 'wheelView'], fish: ['./fish.js?v=69', 'fishView'], claw: ['./claw.js?v=69', 'clawView'], lotto: ['./lotto.js?v=69', 'lottoView'], slot: ['./slot.js?v=69', 'slotView'], gift: ['./gift.js?v=69', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
@@ -426,7 +426,8 @@ $('#pGo').onclick = async () => {
   busy = true; $('#pGo').disabled = true; hideCall();
   const cnt = Math.min(perNow(), empty.length, pool.length);
   const ns = pool.slice(0, cnt);
-  await game.play(ns);
+  setSpeed(2); setTScale(0.5);   // 추첨 시간 절반: 동작·효과음 모두 2배속
+  try { await game.play(ns); } finally { setSpeed(1); setTScale(1); }
   ns.forEach((n, i) => (p.w[empty[i]] = n)); save();
   bgm.duck(7000); snd.celebrate(); confetti(260); fireworks(7, { left: 0, right: 0.73 });
   setTimeout(() => fireworks(5, { left: 0, right: 0.73 }), 1300);

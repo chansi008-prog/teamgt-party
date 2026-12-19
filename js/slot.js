@@ -2,8 +2,8 @@
 //  - 당첨자는 app.js가 먼저 뽑고(play(ns)), 릴은 그 사람의 조·번호에 멈춤 → 없는 조합은 나오지 않음
 //  - 1명 = 릴 한 줄, 2명 = 위·아래 두 줄 (위 줄이 다 멈춘 뒤 아래 줄)
 //  - 번호가 99를 넘으면 번호 칸이 3칸
-import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, plateTex, labelOf, anim, ease, wait, rnd, FONT, SERIF } from './stage.js?v=68';
-import { snd } from './sound.js?v=68';
+import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, plateTex, labelOf, anim, ease, wait, rnd, FONT, SERIF } from './stage.js?v=69';
+import { snd } from './sound.js?v=69';
 
 const PH = 0.8, PW = 0.84;          // 릴 한 칸(글자판) 높이·너비
 const WH = 1.14;                    // 창 높이 (위아래 칸이 조금 보임)
@@ -247,7 +247,7 @@ export async function slotView({ pool = [], teamOf = null, per = 2 }) {   // tea
       snd.whoosh(0.4);
       for (const row of rows) for (const r of row.reels) { r.spin = true; r.stopping = false; r.slowTick = false; }
       anim(0.6, (u) => (lever.rotation.x = 1.3 - u * 1.45), ease.back);
-      const spinSound = setInterval(() => snd.reel(0.5), 500); snd.reel(0.5);
+      const spinSound = setInterval(() => snd.reel(1), 500); snd.reel(1);   // 2배속이라 실제 0.5초씩 이어짐
       await wait(1.5);
       for (let ri = 0; ri < ns.length && ri < rows.length; ri++) {
         const n = ns[ri], row = rows[ri];
