@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=62';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=62';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=62';
-import * as sync from './sync.js?v=62';
-import { stars_ } from './stars.js?v=62';
-import * as bgm from './bgm.js?v=62';
-import * as vid from './video.js?v=62';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=63';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=63';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=63';
+import * as sync from './sync.js?v=63';
+import { stars_ } from './stars.js?v=63';
+import * as bgm from './bgm.js?v=63';
+import * as vid from './video.js?v=63';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -318,7 +318,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=62');
+  const { raceView } = await import('./race.js?v=63');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -369,7 +369,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=62', 'wheelView'], fish: ['./fish.js?v=62', 'fishView'], claw: ['./claw.js?v=62', 'clawView'], lotto: ['./lotto.js?v=62', 'lottoView'], slot: ['./slot.js?v=62', 'slotView'], gift: ['./gift.js?v=62', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=63', 'wheelView'], fish: ['./fish.js?v=63', 'fishView'], claw: ['./claw.js?v=63', 'clawView'], lotto: ['./lotto.js?v=63', 'lottoView'], slot: ['./slot.js?v=63', 'slotView'], gift: ['./gift.js?v=63', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
