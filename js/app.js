@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=64';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=64';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=64';
-import * as sync from './sync.js?v=64';
-import { stars_ } from './stars.js?v=64';
-import * as bgm from './bgm.js?v=64';
-import * as vid from './video.js?v=64';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=65';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=65';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=65';
+import * as sync from './sync.js?v=65';
+import { stars_ } from './stars.js?v=65';
+import * as bgm from './bgm.js?v=65';
+import * as vid from './video.js?v=65';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -113,6 +113,7 @@ addEventListener('keydown', (e) => {
   if (vid.isOpen()) { if (e.key === '1' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); vid.close(); } return; }   // 영상이 나오는 동안 다른 키는 무시
   if (e.key === '1') { e.preventDefault(); playVid(); return; }
   if (e.key === 'm' || e.key === 'M' || e.key === 'ㅡ') { e.preventDefault(); openBgm(); return; }
+  if (e.key === 'f' || e.key === 'F' || e.key === 'ㄹ') { e.preventDefault(); $('#bFull').click(); return; }   // F = 전체 화면 켜기·끄기
   if (screen === 'home' && (e.key === 'b' || e.key === 'B' || e.key === 'ㅠ')) { e.preventDefault(); toggleCover(); return; }
   // 조 현황: ESC·← ·Backspace 또는 보던 화면의 숫자 = 보던 화면으로 돌아가기
   if (screen === 'board' && boardFrom && (['Escape', 'ArrowLeft', 'Backspace'].includes(e.key) || KEYS[e.key] === boardFrom)) { e.preventDefault(); e.stopImmediatePropagation(); go(boardFrom, true); return; }
@@ -214,9 +215,10 @@ addEventListener('keydown', (e) => {
     else if (next) { e.preventDefault(); talkToggle('guest'); }
     return;
   }
-  if (screen === 'sponsor') {   // ← 축하 메시지로, 스페이스바 = 음악 서서히 끄기 (스폰서님 말씀 시작)
+  if (screen === 'sponsor') {   // ← 축하 메시지로, → 표지로, 스페이스바 = 음악 서서히 끄기 (스폰서님 말씀 시작)
     if (prev) { e.preventDefault(); go('guest'); }
-    if (next) {   // 스페이스바: 말씀 시작 ↔ 사진 다시 보기
+    else if (e.code === 'ArrowRight') { e.preventDefault(); go('home'); }
+    else if (next) {   // 스페이스바: 말씀 시작 ↔ 사진 다시 보기
       e.preventDefault(); talkToggle('sponsor');
     }
     return;
@@ -318,7 +320,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=64');
+  const { raceView } = await import('./race.js?v=65');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -369,7 +371,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=64', 'wheelView'], fish: ['./fish.js?v=64', 'fishView'], claw: ['./claw.js?v=64', 'clawView'], lotto: ['./lotto.js?v=64', 'lottoView'], slot: ['./slot.js?v=64', 'slotView'], gift: ['./gift.js?v=64', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=65', 'wheelView'], fish: ['./fish.js?v=65', 'fishView'], claw: ['./claw.js?v=65', 'clawView'], lotto: ['./lotto.js?v=65', 'lottoView'], slot: ['./slot.js?v=65', 'slotView'], gift: ['./gift.js?v=65', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);

@@ -30,7 +30,7 @@ export const BUNDLED = {
   sponsor: [G('Dreams', 'dreams.mp3')],
   snack: LOUNGE,
   speech: [G('Higher', 'team-higher.mp3'), G('Find My Way', 'team-find-my-way.mp3'), G("Don't Give Up The Fight", 'team-dont-give-up.mp3'), G('Make It Happen', 'team-make-it-happen.mp3'),
-    G('BEGINNING', 'team-beginning.mp3'), G('Experience', 'team-experience.mp3'), G('Rocking', 'team-rocking.mp3'), G('Warrior', 'team-warrior.mp3')],
+    G('BEGINNING', 'team-beginning.mp3'), G('Lost Planet', 'prize-lost-planet.m4a'), G('Rocking', 'team-rocking.mp3'), G('Warrior', 'team-warrior.mp3')],
 };
 // 예전에 확인용으로 넣어 두었던 스폰서 임시 곡(유튜브 '차라투스트라') → 앱 기본 곡 Dreams가 나오도록 지움
 const SPONSOR_TRY = 'https://www.youtube.com/watch?v=AWwUEvii0Dw';
