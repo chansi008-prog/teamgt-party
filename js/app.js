@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=66';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=66';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=66';
-import * as sync from './sync.js?v=66';
-import { stars_ } from './stars.js?v=66';
-import * as bgm from './bgm.js?v=66';
-import * as vid from './video.js?v=66';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=67';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=67';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=67';
+import * as sync from './sync.js?v=67';
+import { stars_ } from './stars.js?v=67';
+import * as bgm from './bgm.js?v=67';
+import * as vid from './video.js?v=67';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -261,10 +261,13 @@ $('#tCode').onchange = () => {
 };
 
 /* ---------------- 인원·조 편집: 인원 수 → 랜덤 배정, 한 명 추가, 조 옮기기, 빼기 (바로 저장, 다른 기기에도 반영) ---------------- */
-// 1~n번을 섞어서 조마다 돌아가며 나눔. 남는 몇 명은 랜덤한 조로 → 조별 인원 차이는 최대 1명
+// 1~(조 수)번은 조장: 1번 → 1조, 2번 → 2조 … 그대로. 나머지 번호는 섞어서 조마다 돌아가며 나눔.
+// 남는 몇 명은 랜덤한 조로 → 조별 인원 차이는 최대 1명 (조장 포함)
 function deal(n, teams) {
-  const nums = shuffle(Array.from({ length: n }, (_, i) => i + 1)), tOrder = shuffle(Array.from({ length: teams }, (_, i) => i + 1));
-  return nums.map((id, i) => ({ id, team: tOrder[i % teams] }));
+  const lead = Math.min(n, teams), out = Array.from({ length: lead }, (_, i) => ({ id: i + 1, team: i + 1 }));
+  const rest = shuffle(Array.from({ length: n - lead }, (_, i) => lead + i + 1)), tOrder = shuffle(Array.from({ length: teams }, (_, i) => i + 1));
+  rest.forEach((id, i) => out.push({ id, team: tOrder[i % teams] }));
+  return out.sort((a, b) => a.id - b.id);
 }
 // 지금 인원이 가장 적은 조 중 하나 (랜덤)
 function smallestTeam() {
@@ -291,7 +294,7 @@ $('#rDeal').onclick = async () => {
   const n = Math.floor(+$('#rN').value), t = Math.max(2, Math.min(12, Math.floor(+$('#rTeamsN').value) || 7));
   if (!(n >= 1 && n <= 999)) { note('인원 수를 1~999 사이로 넣어 주세요.'); $('#rN').focus(); return; }
   const per = Math.floor(n / t), extra = n % t;
-  let msg = `1~${n}번을 ${t}개 조에 랜덤으로 나눕니다.\n조별 ${per}명${extra ? ` (${extra}개 조는 ${per + 1}명)` : ''}.`;
+  let msg = `1~${Math.min(n, t)}번은 조장으로 1조~${Math.min(n, t)}조에 차례로,\n나머지 ${Math.max(0, n - t)}명은 랜덤으로 나눕니다.\n조별 ${per}명${extra ? ` (${extra}개 조는 ${per + 1}명)` : ''}.`;
   if (S.people.length) msg += '\n\n지금 배정은 모두 바뀝니다 (입구 태블릿에도 바로 반영).';
   if (!await ask(msg)) return;
   if (t !== S.teams) { S.teams = t; S.order = []; }
@@ -324,7 +327,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=66');
+  const { raceView } = await import('./race.js?v=67');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -375,7 +378,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=66', 'wheelView'], fish: ['./fish.js?v=66', 'fishView'], claw: ['./claw.js?v=66', 'clawView'], lotto: ['./lotto.js?v=66', 'lottoView'], slot: ['./slot.js?v=66', 'slotView'], gift: ['./gift.js?v=66', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=67', 'wheelView'], fish: ['./fish.js?v=67', 'fishView'], claw: ['./claw.js?v=67', 'clawView'], lotto: ['./lotto.js?v=67', 'lottoView'], slot: ['./slot.js?v=67', 'slotView'], gift: ['./gift.js?v=67', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
