@@ -2,8 +2,8 @@
 //  - 당첨자는 app.js가 먼저 뽑고(play(ns)), 릴은 그 사람의 조·번호에 멈춤 → 없는 조합은 나오지 않음
 //  - 1명 = 릴 한 줄, 2명 = 위·아래 두 줄 (위 줄이 다 멈춘 뒤 아래 줄)
 //  - 번호가 99를 넘으면 번호 칸이 3칸
-import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, plateTex, labelOf, anim, ease, wait, rnd, FONT, SERIF } from './stage.js?v=67';
-import { snd } from './sound.js?v=67';
+import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, plateTex, labelOf, anim, ease, wait, rnd, FONT, SERIF } from './stage.js?v=68';
+import { snd } from './sound.js?v=68';
 
 const PH = 0.8, PW = 0.84;          // 릴 한 칸(글자판) 높이·너비
 const WH = 1.14;                    // 창 높이 (위아래 칸이 조금 보임)

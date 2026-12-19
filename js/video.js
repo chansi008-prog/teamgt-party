@@ -27,3 +27,8 @@ export function close() { if (!isOpen()) return; v.pause(); el.classList.remove(
 el.querySelector('.vClose').onclick = (e) => { e.stopPropagation(); close(); };
 el.querySelector('.vPick').onclick = (e) => { e.stopPropagation(); pick(); };
 v.onclick = () => (v.paused ? v.play().catch(() => {}) : v.pause());
+// 반복 보강: loop 속성이 듣지 않는 경우(일부 브라우저·큰 파일)에도 끝나면 처음부터, 열려 있는 동안 멈추면 다시 재생
+v.loop = true;
+v.addEventListener('ended', () => { if (isOpen()) { v.currentTime = 0; v.play().catch(() => {}); } });
+v.addEventListener('pause', () => { if (isOpen()) setTimeout(() => { if (isOpen() && v.paused) v.play().catch(() => {}); }, 300); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && isOpen() && v.paused) v.play().catch(() => {}); });
