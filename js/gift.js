@@ -1,7 +1,7 @@
 // 경품: 크리스마스 선물 상자 — 불빛이 상자 사이를 돌다 멈추고, 그 상자가 들썩이다 뚜껑이 튀어 올라 번호 카드가 솟아오름
 //  - 2명 = 상자 2개가 차례로 열림
-import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, labelOf, fitFont, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=69';
-import { snd } from './sound.js?v=69';
+import { THREE, stageFloor, blobShadow, baseScene, goldMat, canvasTex, labelOf, fitFont, anim, ease, wait, rnd, shuffle, FONT, SERIF } from './stage.js?v=70';
+import { snd } from './sound.js?v=70';
 
 // 상자 색 / 리본 색
 const COLORS = [['#c8202e', '#f6d47a'], ['#1f7a4a', '#f6d47a'], ['#d9a93f', '#b4232a'], ['#1d3d9a', '#f6d47a'], ['#f5efe0', '#b4232a'],
@@ -18,6 +18,7 @@ export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없�
   const back = new THREE.PointLight('#5a7dff', 50, 20); back.position.set(0, 5, -5); scene.add(back);
   // 상자를 고르는 불빛 (위에서 비추는 스포트라이트)
   const pickL = new THREE.SpotLight('#fff0c0', 0, 16, 0.28, 0.45, 1.2); pickL.position.set(0, 9, 2); scene.add(pickL, pickL.target);
+  const pickL2 = new THREE.SpotLight('#fff0c0', 0, 16, 0.28, 0.45, 1.2); pickL2.position.set(0, 9, 2); scene.add(pickL2, pickL2.target);   // 2명 동시 뽑기용 두 번째 불빛
 
   // 무대
   const floor = stageFloor(20);
@@ -76,6 +77,7 @@ export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없�
   // 발밑 금빛 고리 (불빛이 머문 상자)
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 48), new THREE.MeshBasicMaterial({ color: '#ffd970', transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide }));
   halo.rotation.x = -Math.PI / 2; scene.add(halo);
+  const halo2 = halo.clone(); halo2.material = halo.material.clone(); scene.add(halo2);
 
   // 번호 카드 "N조 M번"
   function cardTex(n) {
@@ -107,14 +109,17 @@ export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없�
   }
 
   const shown = [];   // 이번에 나온 카드·빛기둥 (다음 뽑기 때 치움)
-  let hot = -1, lightA = 0;
-  function aim(i) {
-    hot = i; const b = boxes[i];
-    pickL.target.position.copy(b.g.position); pickL.position.set(b.g.position.x * 0.6, 9, b.g.position.z + 3);
-    halo.position.set(b.g.position.x, b.g.position.y + 0.02, b.g.position.z); halo.scale.setScalar(b.s * 0.95);
-    boxes.forEach((x, k) => x.bodyM.emissive.set(k === i ? '#4a3510' : '#000000'));
+  let hot = -1, hot2 = -1, lightA = 0;
+  function place(L, H, b) {
+    L.target.position.copy(b.g.position); L.position.set(b.g.position.x * 0.6, 9, b.g.position.z + 3);
+    H.position.set(b.g.position.x, b.g.position.y + 0.02, b.g.position.z); H.scale.setScalar(b.s * 0.95);
   }
-  function unaim() { hot = -1; boxes.forEach((x) => x.bodyM.emissive.set('#000000')); }
+  function aim(i, j = -1) {   // j: 2명 동시 뽑기 때 두 번째 불빛
+    hot = i; hot2 = j;
+    place(pickL, halo, boxes[i]); if (j >= 0) place(pickL2, halo2, boxes[j]);
+    boxes.forEach((x, k) => x.bodyM.emissive.set(k === i || k === j ? '#4a3510' : '#000000'));
+  }
+  function unaim() { hot = -1; hot2 = -1; boxes.forEach((x) => x.bodyM.emissive.set('#000000')); }
 
   const view = {
     scene, camera,
@@ -122,6 +127,8 @@ export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없�
       twinkles.forEach((t, i) => t.scale.setScalar(0.8 + 0.4 * Math.abs(Math.sin(time * 3 + i * 1.7))));
       pickL.intensity += ((hot >= 0 ? 420 : 0) - pickL.intensity) * Math.min(1, dt * 12);
       halo.material.opacity += ((hot >= 0 ? 0.9 : 0) - halo.material.opacity) * Math.min(1, dt * 12);
+      pickL2.intensity += ((hot2 >= 0 ? 420 : 0) - pickL2.intensity) * Math.min(1, dt * 12);
+      halo2.material.opacity += ((hot2 >= 0 ? 0.9 : 0) - halo2.material.opacity) * Math.min(1, dt * 12);
       // 그림자: 상자가 뜨면 작고 옅게
       boxes.forEach((b) => { const h = Math.max(0, b.g.position.y - b.home.y); b.sh.scale.setScalar(Math.max(0.5, 1 - h * 0.45)); b.sh.material.opacity = Math.max(0.2, 0.9 - h * 0.6); });
       // 닫힌 상자는 살짝 숨쉬듯
@@ -141,6 +148,26 @@ export async function giftView({ pool = [], teamOf = null }) {   // teamOf 없�
       snd.whoosh(0.8);
       await Promise.all(boxes.map((b, i) => wait(i * 0.06).then(() => hop(b, 0.45, 0.42))));
       await Promise.all(boxes.map((b, i) => wait(((i * 7) % 10) * 0.05).then(() => hop(b, 0.35, 0.3))));
+      if (ns.length > 1) {   // 2명: 불빛 두 개가 동시에 돌다가 두 상자에 멈추고, 두 상자가 같이 열림
+        const all = boxes.map((_, i) => i), rndBox = () => all[Math.random() * all.length | 0];
+        let t1 = rndBox(), t2; do { t2 = rndBox(); } while (t2 === t1);
+        if (boxes[t1].home.x > boxes[t2].home.x || (boxes[t1].home.x === boxes[t2].home.x && t1 > t2)) [t1, t2] = [t2, t1];   // 왼쪽 상자 → 왼쪽 카드
+        const steps = 20 + (Math.random() * 6 | 0);
+        let a = rndBox(), b = rndBox();
+        for (let s = 0; s < steps; s++) {
+          const last = s === steps - 1;
+          if (last) { a = t1; b = t2; }
+          else { let na, nb; do { na = rndBox(); nb = rndBox(); } while (na === nb || na === a || nb === b); a = na; b = nb; }
+          aim(a, b); snd.tick(0.22);
+          await wait(0.06 + 0.5 * (s / (steps - 1)) ** 3);
+        }
+        snd.chime();
+        await wait(0.35);
+        await Promise.all([openBox(boxes[t1], ns[0], 0, 2), openBox(boxes[t2], ns[1], 1, 2)]);
+        unaim();
+        await wait(0.4);
+        return;
+      }
       const used = new Set();
       for (let k = 0; k < ns.length; k++) {
         // 2) 불빛이 상자 사이를 돌다가 하나에 멈춤 (점점 느리게)
