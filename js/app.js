@@ -1,11 +1,11 @@
 // 팀GT 페어웰 파티 진행 파일: 조 안내(미리 받은 명단) · 조 현황 · 발표 순서 · 스피치 · 경품 추첨(이름)
-import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=65';
-import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=65';
-import { call, hideCall, confetti, fireworks } from './fx.js?v=65';
-import * as sync from './sync.js?v=65';
-import { stars_ } from './stars.js?v=65';
-import * as bgm from './bgm.js?v=65';
-import * as vid from './video.js?v=65';
+import { setView, shuffle, pick, wait, setLabeler } from './stage.js?v=66';
+import { snd, unlock, soundOn, setSound, speechMusic } from './sound.js?v=66';
+import { call, hideCall, confetti, fireworks } from './fx.js?v=66';
+import * as sync from './sync.js?v=66';
+import { stars_ } from './stars.js?v=66';
+import * as bgm from './bgm.js?v=66';
+import * as vid from './video.js?v=66';
 
 export const VERSION = '1.3';
 // 경품 10종 × 2개 = 20개 (12/12 받은 목록 순서)
@@ -208,7 +208,11 @@ function talkToggle(id) {
 addEventListener('keydown', (e) => {
   if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || vid.isOpen()) return;
   const next = ['Space', 'ArrowRight', 'ArrowDown', 'Enter'].includes(e.code), prev = ['ArrowLeft', 'ArrowUp'].includes(e.code);
-  if (screen === 'host') { if (next) { e.preventDefault(); talkToggle('host'); } return; }   // 스페이스바 = 말씀 시작 ↔ 사진
+  if (screen === 'host') {   // 스페이스바 = 말씀 시작 ↔ 사진, → = 표지로
+    if (e.code === 'ArrowRight') { e.preventDefault(); go('home'); }
+    else if (next) { e.preventDefault(); talkToggle('host'); }
+    return;
+  }
   if (screen === 'guest') {   // 축하 메시지: ← 리더 스피치, 스페이스바·Enter = 말씀 시작 ↔ 사진(퇴장 음악), → = 스폰서 스피치
     if (prev) { e.preventDefault(); go('speech'); }
     else if (e.code === 'ArrowRight') { e.preventDefault(); go('sponsor'); }
@@ -320,7 +324,7 @@ $('#tReset').onclick = async () => {
 /* ---------------- 발표 순서 (자동차 레이스) ---------------- */
 async function enterOrder() {
   loading(true);
-  const { raceView } = await import('./race.js?v=65');
+  const { raceView } = await import('./race.js?v=66');
   game = await raceView({ teams: S.teams });
   setView(game); loading(false);
   drawOrderBoard(S.order, true);
@@ -371,7 +375,7 @@ async function enterPrize() {
   drawPrizeList();
   await loadWay();
 }
-const WAYS = { wheel: ['./wheel.js?v=65', 'wheelView'], fish: ['./fish.js?v=65', 'fishView'], claw: ['./claw.js?v=65', 'clawView'], lotto: ['./lotto.js?v=65', 'lottoView'], slot: ['./slot.js?v=65', 'slotView'], gift: ['./gift.js?v=65', 'giftView'] };
+const WAYS = { wheel: ['./wheel.js?v=66', 'wheelView'], fish: ['./fish.js?v=66', 'fishView'], claw: ['./claw.js?v=66', 'clawView'], lotto: ['./lotto.js?v=66', 'lottoView'], slot: ['./slot.js?v=66', 'slotView'], gift: ['./gift.js?v=66', 'giftView'] };
 async function loadWay() {
   document.querySelectorAll('#pWays button').forEach((b) => b.classList.toggle('on', b.dataset.w === S.way));
   loading(true);
