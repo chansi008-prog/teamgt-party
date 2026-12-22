@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => { if (!r.ok) throw new Error(f); return c.put(f, r); })))));
   self.skipWaiting();
 });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== MUSIC).map((k) => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('tgt-v') && k !== VERSION).map((k) => caches.delete(k))))); self.clients.claim(); });
 // 첫 화면(index.html)은 인터넷이 되면 새로 받고 (사파리: navigate 요청을 그대로 다시 쓰면 실패 → 주소로 새 요청), 안 되면 저장본. 나머지는 저장본 먼저.
 self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
